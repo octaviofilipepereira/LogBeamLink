@@ -14,6 +14,7 @@ use echolink::msg::Msg;
 use echolink::qso::State;
 use echolink::session::{Entry, Session};
 use std::net::Ipv4Addr;
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
 const EXEMPLOS: &[(&str, &str, u32, bool)] = &[
@@ -46,6 +47,12 @@ const EXEMPLOS: &[(&str, &str, u32, bool)] = &[
     ("GM4DEMO", "Glasgow", 200022, false),
     ("EA2DEMO-R", "Bilbao, 145.600 -0.6", 200023, false),
 ];
+
+/// Where «Guardar» writes in the demonstration: a file of its own in the temporary folder, never the real settings
+/// (1.1.0; in 1.0.0 the demonstration's settings replaced the user's own).
+pub fn ficheiro_definicoes() -> PathBuf {
+    std::env::temp_dir().join("logbeamlink-demonstracao.toml")
+}
 
 pub fn config() -> Config {
     let mut c = Config::blank();

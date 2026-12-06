@@ -29,7 +29,7 @@ LogBeamLink connects the computer to the EchoLink® network with the microphone 
 
 | Feature | Description |
 |---|---|
-| Station list | All, repeaters, links, conferences and users, with the country flag. Search by callsign, place or node number |
+| Station list | All, repeaters, links, conferences and users, with the country flag. Search by callsign, place or node number. Click a column title to sort the list; click again for the reverse order |
 | New | The stations that joined the directory in the last half hour |
 | Favorites and alarms | The star marks a favorite. The bell turns on an alarm, which tells you when the station comes in, leaves, becomes free or busy |
 | Countries and map | The countries by continent, with the stations of each, and the world map |
@@ -155,7 +155,7 @@ sh tests/run-peer-test.sh
 `.deb` package, with the version from `Cargo.toml` (`1.0.0-rc1` in `Cargo.toml` gives `1.0.0~rc1` in the package):
 
 ```
-packaging/construir-deb.sh 1.0.0 dist
+packaging/construir-deb.sh 1.1.0 dist
 ```
 
 Windows version: it builds in [MSYS2](https://www.msys2.org) (UCRT64). The steps, from the program to the installer, are in [.github/workflows/windows.yml](.github/workflows/windows.yml) and in [packaging/windows](packaging/windows).

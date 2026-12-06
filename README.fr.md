@@ -29,7 +29,7 @@ LogBeamLink relie l'ordinateur au réseau EchoLink® avec le micro et le haut-pa
 
 | Fonctionnalité | Description |
 |---|---|
-| Liste des stations | Tous, relais, liaisons, conférences et utilisateurs, avec le drapeau du pays. Recherche par indicatif, lieu ou numéro de nœud |
+| Liste des stations | Tous, relais, liaisons, conférences et utilisateurs, avec le drapeau du pays. Recherche par indicatif, lieu ou numéro de nœud. Un clic sur le titre d'une colonne trie la liste ; un autre, dans l'ordre inverse |
 | Nouvelles | Les stations arrivées dans l'annuaire au cours de la dernière demi-heure |
 | Favoris et alarmes | L'étoile marque un favori. La cloche active une alarme, qui prévient quand la station arrive, part, devient libre ou occupée |
 | Pays et carte | Les pays par continent, avec les stations de chacun, et la carte du monde |
@@ -155,7 +155,7 @@ sh tests/run-peer-test.sh
 Paquet `.deb`, avec la version de `Cargo.toml` (`1.0.0-rc1` dans `Cargo.toml` donne `1.0.0~rc1` dans le paquet) :
 
 ```
-packaging/construir-deb.sh 1.0.0 dist
+packaging/construir-deb.sh 1.1.0 dist
 ```
 
 Version Windows : elle se compile dans [MSYS2](https://www.msys2.org) (UCRT64). Les étapes, du programme à l'installateur, se trouvent dans [.github/workflows/windows.yml](.github/workflows/windows.yml) et dans [packaging/windows](packaging/windows).

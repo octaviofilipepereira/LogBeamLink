@@ -82,7 +82,7 @@ fn utc(segundos: i64, formato: &str) -> String {
 
 /// "Dom 07/12 21:00 UTC".
 pub fn quando(segundos: i64) -> String {
-    format!("{} {} UTC", t(DIAS[dia_semana(segundos) as usize]), utc(segundos, "%Y-%m-%d %H:%M"))
+    format!("{} {} UTC", t(DIAS[dia_semana(segundos) as usize]), utc(segundos, "%d/%m/%Y %H:%M"))
 }
 
 fn agora() -> i64 {

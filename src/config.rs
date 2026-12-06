@@ -188,13 +188,19 @@ impl Config {
 
 /// Write the settings, readable only by you. On Windows the folder (%APPDATA%) is already the user's own.
 pub fn save(cfg: &Config) -> Result<()> {
-    let p = path();
-    std::fs::create_dir_all(p.parent().unwrap())?;
+    save_to(&path(), cfg)
+}
+
+/// Write the settings to a file of your choice (the demonstration writes its own, not the real one), the same way.
+pub fn save_to(p: &std::path::Path, cfg: &Config) -> Result<()> {
+    if let Some(pasta) = p.parent() {
+        std::fs::create_dir_all(pasta)?;
+    }
     let mut opcoes = std::fs::OpenOptions::new();
     opcoes.write(true).create(true).truncate(true);
     #[cfg(unix)]
     opcoes.mode(0o600);
-    let mut f = opcoes.open(&p)?;
+    let mut f = opcoes.open(p)?;
     #[cfg(unix)]
     f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
     f.write_all(toml::to_string(cfg)?.as_bytes())?;

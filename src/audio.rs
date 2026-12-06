@@ -276,14 +276,25 @@ impl Tonalidade {
 }
 
 /// Levels received voice: each station at about the same loudness. The gain follows the loudness of the voice
-/// (not of silence), slowly, between ×0.25 and ×6.
+/// (not of silence, nor of the steady noise of a radio link), slowly, between ×0.25 and ×6.
+///
+/// LogBeamLink 1.1.0 (06/12/2026): a block counts as voice only above the noise floor of the station (the quietest
+/// block of the last 1.5 s) by NOISE_OVER, besides SILENCIO. Before, the hiss of a station coming from a repeater
+/// (CQ0UARC-R, about -40 dBFS) passed for quiet voice, and the gain went up in every pause. On the author's recording
+/// of the 06/12 the voice was 18.9 dB over the noise as it came, 15.3 dB after the old levelling and 17.2 dB after
+/// this one (what is left is the levelling itself, which raises the quiet parts of the voice). With a clean station
+/// the floor is near zero and it is levelled as before.
 pub struct Nivelador {
     ganho: f32,
+    /// RMS of the last blocks, for the noise floor.
+    recentes: VecDeque<f32>,
+    /// When the last block came: a gap starts a new stretch, whose floor is measured again.
+    ultimo: Option<Instant>,
 }
 
 impl Default for Nivelador {
     fn default() -> Self {
-        Nivelador { ganho: 1.0 }
+        Nivelador { ganho: 1.0, recentes: VecDeque::new(), ultimo: None }
     }
 }
 
@@ -293,11 +304,27 @@ impl Nivelador {
     /// Highest peak of the result, about -1 dBFS (rc5, 03/12/2026: the author's ECHOTEST recording had 7 clipped
     /// samples where the levelling raised a voice that came in loud already).
     const PICO: f32 = 0.89;
+    /// Blocks of 20 ms in the noise floor's window (1.5 s).
+    const JANELA: usize = 75;
+    /// Voice is at least this much over the noise floor (×4, 12 dB; 8 dB let more of the hiss through).
+    const NOISE_OVER: f32 = 4.0;
+    /// A gap this long between blocks starts a new stretch (as qso.rs, RX_HOLD).
+    const PAUSA: Duration = Duration::from_millis(400);
 
     pub fn processa(&mut self, pcm: &mut [i16]) {
+        let agora = Instant::now();
+        if self.ultimo.is_some_and(|t| agora - t > Self::PAUSA) {
+            self.recentes.clear();
+        }
+        self.ultimo = Some(agora);
         for bloco in pcm.chunks_mut(160) {
             let rms = (bloco.iter().map(|&s| (s as f32 / 32768.0).powi(2)).sum::<f32>() / bloco.len() as f32).sqrt();
-            if rms > Self::SILENCIO {
+            if self.recentes.len() == Self::JANELA {
+                self.recentes.pop_front();
+            }
+            self.recentes.push_back(rms);
+            let chao = self.recentes.iter().copied().fold(f32::INFINITY, f32::min);
+            if rms > Self::SILENCIO.max(chao * Self::NOISE_OVER) {
                 let alvo = (Self::ALVO / rms).clamp(0.25, 6.0);
                 // faster down than up, so that a loud station is not clipped
                 let passo = if alvo < self.ganho { 0.3 } else { 0.05 };
@@ -925,29 +952,74 @@ mod tests {
         (pcm.iter().map(|&s| (s as f32 / 32768.0).powi(2)).sum::<f32>() / pcm.len() as f32).sqrt()
     }
 
+    /// Speech-like: 160 ms of a tone and 80 ms of `pausa` (the samples of the pause, repeated), `n` samples.
+    fn fala(amp: f32, n: usize, pausa: &[f32]) -> Vec<i16> {
+        (0..n)
+            .map(|i| {
+                let v = if i % 1920 < 1280 { (i as f32 * 0.2).sin() * amp } else { pausa[i % pausa.len()] };
+                (v * 32767.0) as i16
+            })
+            .collect()
+    }
+
+    /// Steady noise of about `rms` (a fixed pseudo-random sequence, flat).
+    fn ruido(rms: f32, n: usize) -> Vec<f32> {
+        let mut x: u32 = 12345;
+        (0..n)
+            .map(|_| {
+                x = x.wrapping_mul(1_103_515_245).wrapping_add(12345);
+                ((x >> 8) as f32 / (1u32 << 24) as f32 * 2.0 - 1.0) * rms * 3f32.sqrt()
+            })
+            .collect()
+    }
+
+    /// RMS of the tone parts and of the pauses of `fala`, from `desde`.
+    fn voz_e_pausas(pcm: &[i16], desde: usize) -> (f32, f32) {
+        let (mut v, mut p) = (Vec::new(), Vec::new());
+        for (i, &s) in pcm.iter().enumerate().skip(desde) {
+            if i % 1920 < 1280 { v.push(s) } else { p.push(s) }
+        }
+        (rms(&v), rms(&p))
+    }
+
     #[test]
     fn levelling_brings_quiet_and_loud_stations_closer() {
-        let tom = |amp: f32| -> Vec<i16> {
-            (0..16000).map(|i| ((i as f32 * 0.2).sin() * amp * 32767.0) as i16).collect()
-        };
-        let (mut baixo, mut alto) = (tom(0.03), tom(0.6));
+        let (mut baixo, mut alto) = (fala(0.03, 32000, &[0.0]), fala(0.6, 32000, &[0.0]));
         Nivelador::default().processa(&mut baixo);
         Nivelador::default().processa(&mut alto);
-        let (rb, ra) = (rms(&baixo[8000..]), rms(&alto[8000..]));
+        let (rb, ra) = (voz_e_pausas(&baixo, 16000).0, voz_e_pausas(&alto, 16000).0);
         assert!(rb > 0.08 && ra < 0.2 && (ra / rb) < 2.0, "baixo {rb} alto {ra}");
     }
 
     #[test]
     fn levelling_never_clips() {
         // a quiet station (the gain goes up to the most), then a loud word with big peaks
-        let mut pcm: Vec<i16> = (0..16000).map(|i| ((i as f32 * 0.2).sin() * 0.015 * 32767.0) as i16).collect();
+        let mut pcm = fala(0.015, 32000, &[0.0]);
         pcm.extend((0..4000).map(|i| ((i as f32 * 0.05).sin() * 0.7 * 32767.0) as i16));
         let mut n = Nivelador::default();
         n.processa(&mut pcm);
         let pico = pcm.iter().map(|&s| (s as i32).abs()).max().unwrap();
         assert!(pico <= (32768.0 * Nivelador::PICO) as i32 + 1, "pico {pico}");
         // and the quiet part was still raised
-        assert!(rms(&pcm[8000..16000]) > 0.05, "{}", rms(&pcm[8000..16000]));
+        let r = voz_e_pausas(&pcm[..32000], 16000).0;
+        assert!(r > 0.05, "{r}");
+    }
+
+    #[test]
+    fn levelling_does_not_raise_the_noise_of_the_pauses() {
+        // a station through a repeater: voice at -23 dBFS RMS, hiss at -38.4 dBFS in the pauses (1.1.0, near the
+        // UHF station of the author's recording of 06/12/2026 through CQ0UARC-R); the old levelling took it as voice
+        let chiado = ruido(0.012, 640);
+        let entrada = fala(0.1, 48000, &chiado);
+        let mut pcm = entrada.clone();
+        Nivelador::default().processa(&mut pcm);
+        let (v0, p0) = voz_e_pausas(&entrada, 16000);
+        let (v1, p1) = voz_e_pausas(&pcm, 16000);
+        let antes = 20.0 * (v0 / p0).log10();
+        let depois = 20.0 * (v1 / p1).log10();
+        assert!(depois > antes - 1.0, "voz/ruído {antes:.1} dB à entrada, {depois:.1} dB à saída");
+        // and the voice was still levelled up towards ALVO
+        assert!(v1 > v0 * 1.3, "voz {v0} -> {v1}");
     }
 
     #[test]
@@ -1046,6 +1118,50 @@ mod tests {
         desce.process(&limpo, &mut fim);
         let mut out = cabecalho_wav(fim.len() as u32);
         out.extend(fim.iter().flat_map(|s| ((s.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()));
+        std::fs::write(&saida, out).unwrap();
+    }
+
+    /// The samples of a 16-bit mono WAV, wherever its "data" chunk is.
+    fn amostras_wav(b: &[u8]) -> Vec<f32> {
+        let mut i = 12;
+        while i + 8 <= b.len() {
+            let n = u32::from_le_bytes([b[i + 4], b[i + 5], b[i + 6], b[i + 7]]) as usize;
+            if &b[i..i + 4] == b"data" {
+                let fim = (i + 8 + n).min(b.len());
+                return b[i + 8..fim].chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect();
+            }
+            i += 8 + n + (n & 1);
+        }
+        panic!("WAV sem dados");
+    }
+
+    /// The microphone's path of open() on a 48 kHz mono WAV (LogBeamLink 1.1.0, to tell a muffled microphone from
+    /// the program): noise reduction (unless LLINK_SEM_RUIDO), down to 8 kHz, limiter, and GSM there and back as the
+    /// other station hears it. The result, at 8 kHz, to LLINK_SAIDA.
+    #[test]
+    #[ignore]
+    fn microphone_path_on_a_recording() {
+        let entrada = std::env::var("LLINK_WAV").expect("LLINK_WAV");
+        let saida = std::env::var("LLINK_SAIDA").expect("LLINK_SAIDA");
+        let pcm = amostras_wav(&std::fs::read(&entrada).unwrap());
+        let mut limpo = Vec::new();
+        if std::env::var_os("LLINK_SEM_RUIDO").is_some() {
+            limpo = pcm;
+        } else {
+            Ruido::new().processa(&pcm, &mut limpo);
+        }
+        let mut baixo = Vec::new();
+        Resampler::new(RATE_RUIDO, RATE).process(&limpo, &mut baixo);
+        Limitador::new().processa(&mut baixo);
+        let a8k: Vec<i16> = baixo.iter().map(|s| (s.clamp(-1.0, 1.0) * 32767.0) as i16).collect();
+        let (mut enc, mut dec) = (crate::gsm::Gsm::new(), crate::gsm::Gsm::new());
+        let mut fim = Vec::new();
+        for q in a8k.chunks_exact(crate::gsm::FRAME_SAMPLES) {
+            let quadro = enc.encode(q.try_into().unwrap());
+            fim.extend(dec.decode(&quadro).unwrap());
+        }
+        let mut out = cabecalho_wav(fim.len() as u32);
+        out.extend(fim.iter().flat_map(|s| s.to_le_bytes()));
         std::fs::write(&saida, out).unwrap();
     }
 }

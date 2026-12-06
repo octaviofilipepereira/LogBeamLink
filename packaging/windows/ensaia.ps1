@@ -5,7 +5,8 @@
 # shortcut carries the AppUserModelID):
 #   1. the language of the system: with the regional format in Portuguese and no LANGUAGE, the window is in
 #      Portuguese (and in Spanish with Spanish);
-#   2. «Guardar» in the settings: the file is written and the program starts again (a new process);
+#   2. «Guardar» in the settings of the demonstration: its own file (in the temporary folder) is written, the real
+#      settings are not, and the program starts again (a new process);
 #   3. a notification: the program's own PowerShell script (read from main.rs, as it is built in), with its title
 #      and text in environment variables, shows the toast; the screen is taken while it is up;
 #   4. the activity log, in %LOCALAPPDATA%\logbeamlink (the local time of its lines is a test of src/hora.rs,
@@ -60,7 +61,8 @@ Set-Culture $cultura
 Write-Host "formato regional reposto: $((Get-Culture).Name)"
 
 # 2. Save the settings and start again: Windows has no exec, so a new process starts (main.rs, recomeca) and the
-# settings file is written without Unix permissions (config.rs). The demonstration's settings window is used: a
+# settings file is written without Unix permissions (config.rs). The demonstration's settings window is used (it
+# writes its own file, demo.rs, never the real one: the real one must still be missing at the end): a
 # password ("x", only on this build machine) is typed and «Guardar» is clicked. The button is found by its blue
 # (suggested-action) at the bottom of the window; the password field is 200 px left and 525 px above it.
 Add-Type @"
@@ -98,7 +100,8 @@ public static class LblEnsaio {
 "@
 $env:LANGUAGE = 'pt'
 $definicoes = Join-Path $env:APPDATA 'logbeamlink\config.toml'
-Remove-Item $definicoes -ErrorAction SilentlyContinue
+$doDemo = Join-Path ([System.IO.Path]::GetTempPath()) 'logbeamlink-demonstracao.toml'
+Remove-Item $definicoes, $doDemo -ErrorAction SilentlyContinue
 # (the demonstration's "definicoes" mode only opens the window for the pictures, with nothing to do after saving;
 # the settings are opened here with the gear button, as a person does)
 $p = Start-Process -FilePath $Programa -ArgumentList '--demonstracao' -PassThru
@@ -169,14 +172,15 @@ if ($dlg -eq [IntPtr]::Zero) {
         Start-Sleep -Seconds 3
         $p.Refresh()
         Write-Host "recomeço: processo antigo terminou: $($p.HasExited); novo: $(if ($novo) { "$($novo.Id), janela «$($novo.MainWindowTitle)»" } else { 'nenhum' })"
-        Write-Host "definições gravadas: $(Test-Path $definicoes)$(if (Test-Path $definicoes) { '; ' + ((Get-Content $definicoes | Select-String '^callsign') -join ' ') })"
+        Write-Host "definições da demonstração gravadas: $(Test-Path $doDemo)$(if (Test-Path $doDemo) { '; ' + ((Get-Content $doDemo | Select-String '^callsign') -join ' ') })"
+        Write-Host "definições verdadeiras intactas (sem ficheiro): $(-not (Test-Path $definicoes))"
         Foto-Ecra (Join-Path $Saida 'recomeco-depois.png')
-        if (-not $p.HasExited -or -not $novo -or -not (Test-Path $definicoes)) { $falhas++ }
+        if (-not $p.HasExited -or -not $novo -or -not (Test-Path $doDemo) -or (Test-Path $definicoes)) { $falhas++ }
         Get-Process logbeamlink -ErrorAction SilentlyContinue | Stop-Process -Force
         if (-not $p.HasExited) { $p.Kill() }
     }
 }
-Remove-Item $definicoes -ErrorAction SilentlyContinue
+Remove-Item $definicoes, $doDemo -ErrorAction SilentlyContinue
 Remove-Item Env:LANGUAGE -ErrorAction SilentlyContinue
 
 # 3. Notification: the script exactly as main.rs builds it in (a "\" at the end of a line, in Rust, joins it to the
@@ -343,9 +347,10 @@ if ($h -eq [IntPtr]::Zero) { Write-Host 'SEM JANELA: estrela e sino'; $falhas++ 
             [void][LblEstrela]::SetCursorPos($longe[0], $longe[1])
             Start-Sleep -Milliseconds 1200
             Foto-Ecra (Join-Path $Saida "$($o.Foto).png")
-            $novas = if (Test-Path $registo) {
-                @(Get-Content -LiteralPath $registo -Encoding UTF8 | Select-Object -Skip $n | Where-Object { $_ -match ' sort: ' })
-            } else { @() }
+            # @() around the whole "if": its output is unrolled, and one line alone would be a string (its [0] a letter)
+            $novas = @(if (Test-Path $registo) {
+                Get-Content -LiteralPath $registo -Encoding UTF8 | Select-Object -Skip $n | Where-Object { $_ -match ' sort: ' }
+            })
             $certo = $novas.Count -eq 1 -and $novas[0].EndsWith($o.Linha)
             Write-Host "título em $($o.X),${ty}: $(if ($novas) { $novas -join ' / ' } else { 'sem linha sort:' }) $(if ($certo) { 'certo' } else { 'ERRADO' })"
             if (-not $certo) { $falhas++ }

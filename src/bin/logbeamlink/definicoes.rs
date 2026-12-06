@@ -4,8 +4,9 @@
 //! The Settings window, in tabs: the station (callsign, password, name, location, info text, band and mode of the
 //! exported ADIF file), the Internet connection (direct, the fastest public proxy, or a proxy of the user's choice)
 //! and incoming calls, the sound (devices, volume, gain, noise reduction, levelling, tones), how to transmit (hold,
-//! toggle, VOX), and the alarms and the refusal list. Saving writes ~/.config/logbeamlink/config.toml (readable only
-//! by the user) and calls `guardado`.
+//! toggle, VOX), and the alarms and the refusal list. Saving writes the file it is given (readable only by the user:
+//! ~/.config/logbeamlink/config.toml; the demonstration's own file in the temporary folder, so that a demonstration
+//! never changes the real settings, 1.1.0) and calls `guardado`.
 
 use crate::textos::{t, tf};
 use echolink::audio::{self, Shared};
@@ -13,6 +14,7 @@ use echolink::config::{self, Config, ModoPtt};
 use gtk::glib;
 use gtk::prelude::*;
 use std::cell::Cell;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -177,8 +179,15 @@ fn separador(nb: &gtk::Notebook, titulo: &str, conteudo: &impl IsA<gtk::Widget>)
 }
 
 /// Opens the window. `primeira`: the first time (no settings yet), with a welcome line. `som`: the running sound,
-/// for the microphone level next to the VOX threshold.
-pub fn abre(pai: &gtk::ApplicationWindow, actual: Config, primeira: bool, som: Option<Arc<Shared>>, guardado: impl Fn() + 'static) {
+/// for the microphone level next to the VOX threshold. `ficheiro`: where «Guardar» writes.
+pub fn abre(
+    pai: &gtk::ApplicationWindow,
+    actual: Config,
+    primeira: bool,
+    som: Option<Arc<Shared>>,
+    ficheiro: PathBuf,
+    guardado: impl Fn() + 'static,
+) {
     let janela = gtk::Window::builder().title(t("s_title")).transient_for(pai).modal(true).default_width(640).resizable(false).build();
     let caixa = gtk::Box::new(gtk::Orientation::Vertical, 10);
     caixa.set_margin_top(14);
@@ -453,7 +462,7 @@ pub fn abre(pai: &gtk::ApplicationWindow, actual: Config, primeira: bool, som: O
             c.recusa = le_lista(&le_texto(&recusa));
             c.adif_banda = bandas.get(banda.selected() as usize).cloned().unwrap_or_default();
             c.adif_modo = modos.get(modo_adif.selected() as usize).cloned().unwrap_or_default();
-            match config::save(&c) {
+            match config::save_to(&ficheiro, &c) {
                 Ok(()) => {
                     janela.close();
                     guardado();

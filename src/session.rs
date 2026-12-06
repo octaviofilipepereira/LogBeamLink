@@ -560,6 +560,15 @@ impl Session {
     }
 
     pub fn disconnect(&mut self) {
+        if self.demo {
+            // no network: the demonstration's QSO just ends (1.1.0, to see the window after a QSO)
+            self.state = State::Idle;
+            self.remote_info.clear();
+            self.remote_conf.clear();
+            self.receiving = false;
+            self.audio.shared.rx_level.store(0, Ordering::Relaxed);
+            return;
+        }
         let _ = self.cmds.send(Cmd::Disconnect);
     }
 

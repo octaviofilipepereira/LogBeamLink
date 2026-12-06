@@ -73,6 +73,17 @@ thread_local! {
     static DESTAQUE: RefCell<HashSet<String>> = RefCell::new(HashSet::new());
     /// Stations in "New".
     static NOVAS: RefCell<HashSet<String>> = RefCell::new(HashSet::new());
+    /// Our own callsign: its row shows our own free/busy state.
+    static EU: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+/// Whether a station is busy. Our own station is busy while we are connected, at once (1.1.0: the directory's flag
+/// only changes with the next list, and the author's row stayed "busy" for minutes after disconnecting).
+fn ocupada(s: &Station) -> bool {
+    if EU.with(|e| e.borrow().eq_ignore_ascii_case(&s.callsign)) {
+        return LIGADO.with(|l| !l.borrow().is_empty());
+    }
+    s.busy
 }
 
 /// What the middle of the window shows.
@@ -407,13 +418,9 @@ fn agora_utc() -> i64 {
     glib::DateTime::now_utc().map(|d| d.to_unix()).unwrap_or(0)
 }
 
-/// A UTC time as text ("%Y-%m-%d", "%H:%M"); dates are ISO (author, 02/12/2026).
+/// A UTC time as text ("%d/%m/%Y", "%H:%M"); dates are DD/MM/YYYY on screen (author, 06/12/2026; they were ISO).
 fn utc(segundos: i64, formato: &str) -> String {
     glib::DateTime::from_unix_utc(segundos).ok().and_then(|d| d.format(formato).ok()).map(|s| s.to_string()).unwrap_or_default()
-}
-
-fn local_hhmm() -> String {
-    glib::DateTime::now_local().ok().and_then(|d| d.format("%H:%M").ok()).map(|s| s.to_string()).unwrap_or_default()
 }
 
 /// 6623 -> "6 623" (narrow no-break space between thousands).
@@ -618,7 +625,7 @@ fn ordem_ligados(s: &Station) -> (u8, u32) {
     }
     match ligados(&s.description) {
         (_, Some(n)) => (2, n.split('/').next().and_then(|a| a.trim().parse().ok()).unwrap_or(0)),
-        _ if s.busy => (1, 0),
+        _ if ocupada(s) => (1, 0),
         _ => (0, 0),
     }
 }
@@ -636,7 +643,7 @@ fn col_indicativo(s: &Station) -> String {
 
 fn col_local(s: &Station) -> String {
     let (d, _) = ligados(&s.description);
-    if s.busy { format!("<span foreground='#F27835'>●</span> {}", esc(&d)) } else { esc(&d) }
+    if ocupada(s) { format!("<span foreground='#F27835'>●</span> {}", esc(&d)) } else { esc(&d) }
 }
 
 fn col_ligados(s: &Station) -> String {
@@ -645,7 +652,7 @@ fn col_ligados(s: &Station) -> String {
     }
     match ligados(&s.description) {
         (_, Some(n)) => esc(&n),
-        _ if s.busy => esc(t("busy")),
+        _ if ocupada(s) => esc(t("busy")),
         _ => String::new(),
     }
 }
@@ -675,7 +682,7 @@ fn escreve(registo: &gtk::TextView, linha: Result<&Entry, &str>) {
     if buf.char_count() > 0 {
         buf.insert(&mut fim, "\n");
     }
-    buf.insert_with_tags_by_name(&mut fim, &format!("{}  ", local_hhmm()), &["hora"]);
+    buf.insert_with_tags_by_name(&mut fim, &format!("{}  ", utc(agora_utc(), "%H:%M")), &["hora"]);
     match linha {
         Ok(Entry::System(m)) => buf.insert_with_tags_by_name(&mut fim, &textos::msg(m), &["sistema"]),
         Ok(Entry::Chat(c)) => {
@@ -1036,7 +1043,7 @@ fn enche_mundo(j: &Janela, vista: &Rc<RefCell<Vista>>, s: &Session, historico: &
                     codigo: c,
                     n: *n,
                     contactado: false,
-                    mais: tf("pa_qsos", &[("n", &n.to_string()), ("date", &utc(*desde, "%Y-%m-%d"))]),
+                    mais: tf("pa_qsos", &[("n", &n.to_string()), ("date", &utc(*desde, "%d/%m/%Y"))]),
                 })
                 .collect();
             let total: usize = feitos.values().map(|(n, _)| n).sum();
@@ -1800,7 +1807,7 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
 
     // History columns: date, time (UTC), flag, callsign, node, duration; the time sorts by the hour of the day.
     for (c, o) in [
-        (coluna::<Contacto>(t("h_date"), |c| utc(c.inicio, "%Y-%m-%d"), false, false, 105, None), ordem::<Contacto>(|a, b| a.inicio.cmp(&b.inicio))),
+        (coluna::<Contacto>(t("h_date"), |c| utc(c.inicio, "%d/%m/%Y"), false, false, 105, None), ordem::<Contacto>(|a, b| a.inicio.cmp(&b.inicio))),
         (
             coluna::<Contacto>(t("h_time"), |c| utc(c.inicio, "%H:%M"), false, false, 95, None),
             ordem::<Contacto>(|a, b| a.inicio.rem_euclid(86_400).cmp(&b.inicio.rem_euclid(86_400))),
@@ -1823,7 +1830,7 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
     // (the star, the bell and the flag have no title) and its title.
     for (cv, primeiras) in [
         (colunas.clone(), Box::new(|o: &glib::Object| objecto::<Station>(o).map(|s| s.callsign)) as Box<dyn Fn(&glib::Object) -> Option<String>>),
-        (colunas_h.clone(), Box::new(|o: &glib::Object| objecto::<Contacto>(o).map(|c| format!("{} {}", c.indicativo, utc(c.inicio, "%Y-%m-%d %H:%M"))))),
+        (colunas_h.clone(), Box::new(|o: &glib::Object| objecto::<Contacto>(o).map(|c| format!("{} {}", c.indicativo, utc(c.inicio, "%d/%m/%Y %H:%M"))))),
     ] {
         let Some(s) = cv.sorter().and_downcast::<gtk::ColumnViewSorter>() else { continue };
         let fraca = cv.downgrade();
@@ -1988,16 +1995,17 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
     {
         let (janela, estado, recomecar) = (janela.clone(), estado.clone(), recomecar.clone());
         b_definicoes.connect_clicked(move |_| {
-            let (actual, som) = {
+            let (actual, som, ficheiro) = {
                 let e = estado.borrow();
                 match e.sessao.as_ref() {
-                    Some(s) if e.demo => (s.cfg.clone(), None),
-                    Some(s) => (config::load().ok().flatten().unwrap_or_else(|| s.cfg.clone()), Some(s.audio.shared.clone())),
-                    None => (config::load().ok().flatten().unwrap_or_else(Config::blank), None),
+                    // the demonstration saves to its own file and starts again as a demonstration
+                    Some(s) if e.demo => (s.cfg.clone(), None, demo::ficheiro_definicoes()),
+                    Some(s) => (config::load().ok().flatten().unwrap_or_else(|| s.cfg.clone()), Some(s.audio.shared.clone()), config::path()),
+                    None => (config::load().ok().flatten().unwrap_or_else(Config::blank), None, config::path()),
                 }
             };
             let (janela2, recomecar) = (janela.clone(), recomecar.clone());
-            definicoes::abre(&janela, actual, false, som, move || {
+            definicoes::abre(&janela, actual, false, som, ficheiro, move || {
                 recomecar.set(true);
                 janela2.close();
             });
@@ -2136,7 +2144,7 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
             if let Some(separador) = modo.strip_prefix("definicoes") {
                 // "definicoes:N" opens on tab N (for the pictures)
                 definicoes::SEPARADOR.with(|s| s.set(separador.trim_start_matches(':').parse().unwrap_or(0)));
-                definicoes::abre(&janela, demo::config(), false, None, || {});
+                definicoes::abre(&janela, demo::config(), false, None, demo::ficheiro_definicoes(), || {});
             }
             if modo == "acerca" {
                 acerca(&janela);
@@ -2157,7 +2165,7 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
                 }
                 let actual = outro.ok().flatten().unwrap_or_else(Config::blank);
                 let (janela2, recomecar) = (janela.clone(), recomecar.clone());
-                definicoes::abre(&janela, actual, true, None, move || {
+                definicoes::abre(&janela, actual, true, None, config::path(), move || {
                     recomecar.set(true);
                     janela2.close();
                 });
@@ -2355,7 +2363,7 @@ fn actualiza(j: &Janela, estado: &Rc<RefCell<Estado>>, vista: &Rc<RefCell<Vista>
     let mut guarda = estado.borrow_mut();
     let e = &mut *guarda;
     let agora = agora_utc();
-    poe(&mut e.feito, "utc", &j.l_utc, &tf("sb_utc", &[("date", &utc(agora, "%Y-%m-%d")), ("hhmm", &utc(agora, "%H:%M"))]), false);
+    poe(&mut e.feito, "utc", &j.l_utc, &tf("sb_utc", &[("date", &utc(agora, "%d/%m/%Y")), ("hhmm", &utc(agora, "%H:%M"))]), false);
     if e.sessao.is_none() {
         poe(&mut e.feito, "sub", &j.subtitulo, t("no_settings"), false);
         poe(&mut e.feito, "ind", &j.v_ind, t("not_connected"), false);
@@ -2376,6 +2384,16 @@ fn actualiza(j: &Janela, estado: &Rc<RefCell<Estado>>, vista: &Rc<RefCell<Vista>
         return glib::ControlFlow::Break;
     }
 
+    // Our own callsign, for our row in the list (ocupada); the row is drawn again at once, as the list may already be
+    // on screen with a connection (the demonstration starts connected)
+    if let Some(s) = &e.sessao
+        && EU.with(|eu| *eu.borrow() != s.cfg.callsign)
+    {
+        let antes = EU.with(|eu| eu.replace(s.cfg.callsign.clone()));
+        refaz_linha(&j.lista, &antes);
+        refaz_linha(&j.lista, &s.cfg.callsign);
+    }
+
     // QSO start and end (for the time and the history)
     let ligado_a = match e.sessao.as_ref().map(|s| &s.state) {
         Some(State::Connected { callsign, .. }) => Some(callsign.clone()),
@@ -2383,7 +2401,6 @@ fn actualiza(j: &Janela, estado: &Rc<RefCell<Estado>>, vista: &Rc<RefCell<Vista>
     };
     if e.qso.as_ref().map(|q| &q.indicativo) != ligado_a.as_ref() {
         let havia = e.qso.is_some();
-        let ligou = ligado_a.is_some();
         fecha_qso(j, e, &vista.borrow());
         let antes = LIGADO.with(|l| l.replace(ligado_a.clone().unwrap_or_default()));
         refaz_linha(&j.lista, &antes);
@@ -2399,9 +2416,12 @@ fn actualiza(j: &Janela, estado: &Rc<RefCell<Estado>>, vista: &Rc<RefCell<Vista>
         }
         if let Some(s) = &e.sessao {
             j.mapa.liga(pais_ligado(s));
+            // our own row: free or busy as we are now (ocupada)
+            refaz_linha(&j.lista, &s.cfg.callsign);
         }
-        // rc6: only after connecting (and the directory worker skips it if the list is under a minute old)
-        e.refrescar_em = ligou.then(|| Instant::now() + REFRESCA_DEPOIS);
+        // After connecting (the node writes us into its description) and, 1.1.0, after disconnecting (the others'
+        // states); the directory worker skips it if the list is under a minute old
+        e.refrescar_em = Some(Instant::now() + REFRESCA_DEPOIS);
     }
     if mudou == Update::StationsChanged {
         compara_listas(j, e, &vista.borrow());

@@ -29,7 +29,7 @@ O LogBeamLink liga o computador à rede EchoLink® com o microfone e o altifalan
 
 | Funcionalidade | Descrição |
 |---|---|
-| Lista de estações | Todos, repetidores, links, conferências e utilizadores, com a bandeira do país. Procura por indicativo, local ou número do nó |
+| Lista de estações | Todos, repetidores, links, conferências e utilizadores, com a bandeira do país. Procura por indicativo, local ou número do nó. Um clique no título de uma coluna ordena a lista; outro, pela ordem inversa |
 | Novas | As estações que entraram no directório na última meia hora |
 | Favoritos e alarmes | A estrela marca um favorito. O sino liga um alarme, que avisa quando a estação entra, sai, fica livre ou ocupada |
 | Países e mapa | Os países por continente, com as estações de cada um, e o mapa do mundo |
@@ -155,7 +155,7 @@ sh tests/run-peer-test.sh
 Pacote `.deb`, com a versão do `Cargo.toml` (`1.0.0-rc1` no `Cargo.toml` dá `1.0.0~rc1` no pacote):
 
 ```
-packaging/construir-deb.sh 1.0.0 dist
+packaging/construir-deb.sh 1.1.0 dist
 ```
 
 Versão para Windows: compila-se no [MSYS2](https://www.msys2.org) (UCRT64). Os passos, do programa ao instalador, estão em [.github/workflows/windows.yml](.github/workflows/windows.yml) e em [packaging/windows](packaging/windows).

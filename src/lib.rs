@@ -31,7 +31,9 @@ mod tests {
     #[test]
     fn version_as_the_package_writes_it() {
         let v = super::versao();
-        assert!(v.starts_with("1.0.0") && !v.contains("-rc"), "{v}");
+        // the version of Cargo.toml, whatever it is (until 1.0.0 this test named it, and failed at every new version)
+        let numero = env!("CARGO_PKG_VERSION").split('-').next().unwrap();
+        assert!(v.starts_with(numero) && !v.contains("-rc"), "{v}");
         for (cargo, deb) in [
             ("1.0.0-rc12", "1.0.0~rc12"),
             ("1.0.0", "1.0.0"),
