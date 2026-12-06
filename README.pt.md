@@ -102,10 +102,14 @@ O LogBeamLink vem com o LogBeamOS, a partir do LogBeamOS Update 1.0.0-6: chega e
 ### Windows
 
 - **Requisitos:** Windows 10 ou 11 de 64 bits. Não são precisos direitos de administrador. Ensaiado no Windows 11 e no Windows Server 2022.
-- **Instalação:** descarregar o `LogBeamLink-Setup-X.Y.Z.exe` da [página de versões](https://github.com/octaviofilipepereira/LogBeamLink/releases) e abri-lo. O programa fica em `%LOCALAPPDATA%\Programs\LogBeamLink`, com atalho no menu Iniciar. O instalador não tem assinatura digital: se o Windows avisar, carregue em **Mais informações** e depois em **Executar mesmo assim**.
+- **Instalação:** descarregar o `LogBeamLink-Setup-X.Y.Z.exe` da [página de versões](https://github.com/octaviofilipepereira/LogBeamLink/releases) e abri-lo. O programa fica em `%LOCALAPPDATA%\Programs\LogBeamLink`, com atalho no menu Iniciar.
 - **Confirmar o instalador:** no PowerShell, `Get-FileHash LogBeamLink-Setup-X.Y.Z.exe`. O resultado tem de ser igual ao SHA-256 publicado na página da versão (o PowerShell mostra-o em maiúsculas).
 - **Actualizar:** instalar a versão nova por cima da anterior. As definições e o histórico mantêm-se.
 - **Remover:** nas Definições do Windows, em Aplicações → Aplicações instaladas → LogBeamLink → Desinstalar. As definições e o histórico ficam em `%APPDATA%\logbeamlink` e o registo de actividade em `%LOCALAPPDATA%\logbeamlink`.
+
+> ⚠️ O programa é gratuito e de código aberto, e é distribuído **sem assinatura digital**:
+> - **SmartScreen:** o Windows pode mostrar «O Windows protegeu o seu PC». Para continuar: «Mais informações» → «Executar mesmo assim».
+> - **Controlo Inteligente de Aplicações (Windows 11):** pode bloquear o instalador sem opção de continuar. Nesse caso é preciso desligá-lo em Segurança do Windows → Controlo de aplicações e do browser → Controlo Inteligente de Aplicações.
 
 ## Começar
 

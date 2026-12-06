@@ -102,10 +102,14 @@ LogBeamLink est fourni avec LogBeamOS, depuis LogBeamOS Update 1.0.0-6 : il arri
 ### Windows
 
 - **Configuration requise :** Windows 10 ou 11 64 bits. Aucun droit d'administrateur n'est nécessaire. Testé sur Windows 11 et sur Windows Server 2022.
-- **Installation :** téléchargez `LogBeamLink-Setup-X.Y.Z.exe` depuis la [page des versions](https://github.com/octaviofilipepereira/LogBeamLink/releases) et ouvrez-le. Le programme s'installe dans `%LOCALAPPDATA%\Programs\LogBeamLink`, avec un raccourci dans le menu Démarrer. L'installateur n'a pas de signature numérique : si Windows affiche un avertissement, cliquez sur **Informations complémentaires** puis sur **Exécuter quand même**.
+- **Installation :** téléchargez `LogBeamLink-Setup-X.Y.Z.exe` depuis la [page des versions](https://github.com/octaviofilipepereira/LogBeamLink/releases) et ouvrez-le. Le programme s'installe dans `%LOCALAPPDATA%\Programs\LogBeamLink`, avec un raccourci dans le menu Démarrer.
 - **Vérifier l'installateur :** dans PowerShell, `Get-FileHash LogBeamLink-Setup-X.Y.Z.exe`. Le résultat doit être identique au SHA-256 publié sur la page de la version (PowerShell l'affiche en majuscules).
 - **Mettre à jour :** installez la nouvelle version par-dessus l'ancienne. Les paramètres et l'historique sont conservés.
 - **Désinstaller :** dans les Paramètres de Windows, Applications → Applications installées → LogBeamLink → Désinstaller. Les paramètres et l'historique restent dans `%APPDATA%\logbeamlink` et le journal d'activité dans `%LOCALAPPDATA%\logbeamlink`.
+
+> ⚠️ Le programme est gratuit et open source, et il est distribué **sans signature numérique** :
+> - **SmartScreen :** Windows peut afficher « Windows a protégé votre ordinateur ». Pour continuer : « Informations complémentaires » → « Exécuter quand même ».
+> - **Contrôle intelligent des applications (Windows 11) :** il peut bloquer l'installateur sans possibilité de continuer. Il faut alors le désactiver dans Sécurité Windows → Contrôle des applications et du navigateur → Contrôle intelligent des applications.
 
 ## Premiers pas
 

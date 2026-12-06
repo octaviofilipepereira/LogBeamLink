@@ -102,10 +102,14 @@ LogBeamLink comes with LogBeamOS, from LogBeamOS Update 1.0.0-6: it arrives and 
 ### Windows
 
 - **Requirements:** 64-bit Windows 10 or 11. No administrator rights needed. Tested on Windows 11 and on Windows Server 2022.
-- **Installation:** download `LogBeamLink-Setup-X.Y.Z.exe` from the [releases page](https://github.com/octaviofilipepereira/LogBeamLink/releases) and open it. The program goes to `%LOCALAPPDATA%\Programs\LogBeamLink`, with a shortcut in the Start menu. The installer has no digital signature: if Windows shows a warning, click **More info** and then **Run anyway**.
+- **Installation:** download `LogBeamLink-Setup-X.Y.Z.exe` from the [releases page](https://github.com/octaviofilipepereira/LogBeamLink/releases) and open it. The program goes to `%LOCALAPPDATA%\Programs\LogBeamLink`, with a shortcut in the Start menu.
 - **Check the installer:** in PowerShell, `Get-FileHash LogBeamLink-Setup-X.Y.Z.exe`. The result must match the SHA-256 published on the release page (PowerShell shows it in capitals).
 - **Update:** install the new version over the old one. The settings and the history are kept.
 - **Remove:** in Windows Settings, Apps → Installed apps → LogBeamLink → Uninstall. The settings and the history stay in `%APPDATA%\logbeamlink` and the activity log in `%LOCALAPPDATA%\logbeamlink`.
+
+> ⚠️ The program is free and open source, and is distributed **without a digital signature**:
+> - **SmartScreen:** Windows may show "Windows protected your PC". To continue: "More info" → "Run anyway".
+> - **Smart App Control (Windows 11):** may block the installer with no option to continue. In that case it has to be turned off in Windows Security → App & browser control → Smart App Control.
 
 ## Getting started
 
