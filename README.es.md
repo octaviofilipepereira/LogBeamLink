@@ -16,7 +16,7 @@
 
 LogBeamLink conecta el ordenador a la red EchoLink® con el micrófono y el altavoz: repetidores, enlaces, conferencias y otras estaciones de todo el mundo, a partir de la lista del directorio. Tiene favoritos, alarmas, los países por continente y en un mapa, una agenda de nets y el historial de contactos, que se puede exportar en ADIF para cualquier programa de registro. Forma parte de [LogBeamOS](https://logbeam.org) y funciona en otros sistemas Linux con paquetes `.deb`.
 
-> ✅ **No hace falta tener LogBeamOS.** LogBeamLink se instala en cualquier sistema Linux de 64 bits basado en Ubuntu 24.04 o posterior: basta con descargar el `.deb` de la [página de versiones](https://github.com/octaviofilipepereira/LogBeamLink/releases). Vea [Instalar](#instalar).
+> ✅ **No hace falta tener LogBeamOS.** LogBeamLink se instala en cualquier sistema Linux de 64 bits basado en Ubuntu 24.04 o Debian 13, o en versiones posteriores: basta con descargar el `.deb` de la [página de versiones](https://github.com/octaviofilipepereira/LogBeamLink/releases). Vea [Instalar](#instalar).
 
 > 🛠️ **En preparación:** paquetes `.rpm` y AUR (Arch Linux), la versión arm64 (Raspberry Pi) y la versión para Windows.
 
@@ -79,15 +79,15 @@ LogBeamLink conecta el ordenador a la red EchoLink® con el micrófono y el alta
 | Sistema | Estado |
 |---|---|
 | LogBeamOS (repositorio apt de LogBeamOS) | ✅ Disponible |
-| Ubuntu 24.04 o posterior y otras distribuciones con la misma base, en amd64 (`.deb`) | ✅ Disponible |
+| Ubuntu 24.04 o posterior, Debian 13 o posterior y otras distribuciones con la misma base, en amd64 (`.deb`) | ✅ Disponible |
 | Distribuciones con paquetes `.rpm` | 🛠️ En preparación |
 | Arch Linux (AUR) | 🛠️ En preparación |
 | Raspberry Pi y otros sistemas arm64 | 🛠️ En preparación |
 | Windows | 🛠️ En preparación |
 
-### Ubuntu y otros sistemas Linux
+### Ubuntu, Debian y otros sistemas Linux
 
-- **Requisitos:** sistema de 64 bits (`amd64`) con paquetes `.deb`, basado en Ubuntu 24.04 o posterior. Probado en LogBeamOS y en un Ubuntu 24.04 limpio.
+- **Requisitos:** sistema de 64 bits (`amd64`) con paquetes `.deb`, basado en Ubuntu 24.04 o Debian 13, o en versiones posteriores. Probado en LogBeamOS, en un Ubuntu 24.04 limpio y en un Debian 13 limpio.
 - **Instalación:** descargue el `.deb` de la [página de versiones](https://github.com/octaviofilipepereira/LogBeamLink/releases) e instálelo con `sudo apt install ./logbeamlink_X.Y.Z_amd64.deb`.
 - **Comprobar el paquete:** `sha256sum logbeamlink_X.Y.Z_amd64.deb`. El resultado debe coincidir con el SHA-256 publicado en la página de la versión.
 - **Desinstalar:** `sudo apt remove logbeamlink`. Los ajustes quedan en `~/.config/logbeamlink`, el historial en `~/.local/share/logbeamlink` y el registro de actividad en `~/.local/state/logbeamlink`.
@@ -153,7 +153,7 @@ packaging/construir-deb.sh 1.0.0 dist
 
 ## Créditos
 
-- El motor de red nació de [echolink-tui](https://github.com/KI6UIT/echolink-tui), de KI6UIT, que sigue el protocolo tal como lo implementa la [echolib de SvxLink](https://github.com/sm0svx/svxlink/tree/master/src/echolib).
+- El motor de red nació de [echolink-tui](https://github.com/KI6UIT/echolink-tui), de Jeremy (KI6UIT), que sigue el protocolo tal como lo implementa la [echolib de SvxLink](https://github.com/sm0svx/svxlink/tree/master/src/echolib).
 - Prefijos de los países: [cty.dat](https://www.country-files.com), de Jim Reisert AD1C.
 - Mapa: [Natural Earth](https://www.naturalearthdata.com).
 - Reducción de ruido: [nnnoiseless](https://github.com/jneem/nnnoiseless), la versión en Rust de RNNoise.
