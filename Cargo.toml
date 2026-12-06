@@ -2,7 +2,7 @@
 name = "logbeamlink"
 version = "1.0.0"
 edition = "2024"
-description = "Client for the EchoLink® network, for LogBeamOS and other Linux systems"
+description = "Client for the EchoLink® network, for LogBeamOS and other systems, Linux and Windows"
 license = "GPL-3.0-or-later"
 authors = ["Octávio Filipe Pereira Gonçalves CT7BFV <ct7bfv@gmail.com>", "KI6UIT (echolink-tui, the engine)"]
 homepage = "https://logbeam.org/"

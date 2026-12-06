@@ -561,8 +561,15 @@ fn pick(ranges: Vec<SupportedStreamConfigRange>) -> Result<(StreamConfig, Sample
 
 /// The devices worth offering, besides the system default: the sound servers and one entry per sound card
 /// ("sysdefault:CARD=..."). ALSA also lists every plug-in and output of every card, which means nothing to a user.
+#[cfg(not(windows))]
 fn worth_offering(name: &str) -> bool {
     name == "pipewire" || name == "pulse" || name.starts_with("sysdefault:CARD=")
+}
+
+/// On Windows every device the system lists is a real one, with the name the person sees in the sound settings.
+#[cfg(windows)]
+fn worth_offering(_name: &str) -> bool {
+    true
 }
 
 /// A name a person understands ("sysdefault:CARD=CODEC" is "CODEC").
@@ -905,6 +912,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(windows))]
     fn only_cards_and_servers_are_offered() {
         let all = ["default", "pipewire", "pulse", "sysdefault:CARD=CODEC", "front:CARD=PCH,DEV=0", "hdmi:CARD=HDMI,DEV=0", "dmix:CARD=PCH"];
         let kept: Vec<&str> = all.into_iter().filter(|n| worth_offering(n)).collect();

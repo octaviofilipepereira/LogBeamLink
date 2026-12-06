@@ -11,6 +11,10 @@
 //! list, the receive quality, and the history exported to ADIF.
 //! `--demonstracao[=ligado|historico|definicoes|acerca|paises|mapa|agenda]` shows example stations with no sound or
 //! network.
+//! Windows (CT7BFV, 06/12/2026): no console window, the restart after the settings starts a new process, and the
+//! notifications are the system's own (a toast).
+
+#![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
 
 mod adif;
 mod agenda;
@@ -243,7 +247,16 @@ struct Janela {
     l_utc: gtk::Label,
 }
 
+/// Set by the restart on Windows: the new start waits for the old one to close the UDP ports.
+#[cfg(windows)]
+const RECOMECO: &str = "LOGBEAMLINK_RECOMECO";
+
 fn main() -> glib::ExitCode {
+    #[cfg(windows)]
+    if std::env::var_os(RECOMECO).is_some() {
+        unsafe { std::env::remove_var(RECOMECO) };
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+    }
     echolink::log::init();
     let args: Vec<String> = std::env::args().collect();
     let demo = args.iter().find_map(|a| a.strip_prefix("--demonstracao")).map(|r| r.trim_start_matches('=').to_string());
@@ -256,13 +269,27 @@ fn main() -> glib::ExitCode {
     }
     let codigo = app.run_with_args(&args[..1]);
     if recomecar.get() {
-        // The sockets close on exec, so the new start can open the UDP ports again.
-        use std::os::unix::process::CommandExt;
-        let exe = std::env::current_exe().unwrap_or_else(|_| "logbeamlink".into());
-        let e = std::process::Command::new(exe).args(&args[1..]).exec();
-        eprintln!("logbeamlink: restart failed: {e}");
+        recomeca(&args);
     }
     codigo
+}
+
+/// The sockets close on exec, so the new start can open the UDP ports again.
+#[cfg(not(windows))]
+fn recomeca(args: &[String]) {
+    use std::os::unix::process::CommandExt;
+    let exe = std::env::current_exe().unwrap_or_else(|_| "logbeamlink".into());
+    let e = std::process::Command::new(exe).args(&args[1..]).exec();
+    eprintln!("logbeamlink: restart failed: {e}");
+}
+
+/// Windows has no exec: a new process starts and waits a moment (RECOMECO) while this one closes its ports.
+#[cfg(windows)]
+fn recomeca(args: &[String]) {
+    let exe = std::env::current_exe().unwrap_or_else(|_| "logbeamlink.exe".into());
+    if let Err(e) = std::process::Command::new(exe).args(&args[1..]).env(RECOMECO, "1").spawn() {
+        echolink::log!("restart failed: {e}");
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -640,10 +667,40 @@ fn ptt(estado: &Rc<RefCell<Estado>>, on: bool) {
 }
 
 /// A desktop notification (also with the window in front: alarms and the agenda are told this way).
+#[cfg(not(windows))]
 fn notifica(titulo: &str, corpo: &str) {
     let (titulo, corpo) = (titulo.to_string(), corpo.to_string());
     std::thread::spawn(move || {
         let _ = std::process::Command::new("notify-send").args(["-a", "LogBeamLink", "-i", "logbeamlink", &titulo, &corpo]).status();
+    });
+}
+
+/// Windows: a toast of the system, under the program's name (the Start menu shortcut made by the installer carries
+/// the same AppUserModelID). The texts go in environment variables, never inside the script: a callsign or a
+/// message from the network cannot become a command.
+#[cfg(windows)]
+fn notifica(titulo: &str, corpo: &str) {
+    use std::os::windows::process::CommandExt;
+    const SEM_JANELA: u32 = 0x0800_0000;
+    const SCRIPT: &str = "$ErrorActionPreference='Stop';\
+        [void][Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime];\
+        $x=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);\
+        $t=$x.GetElementsByTagName('text');\
+        [void]$t.Item(0).AppendChild($x.CreateTextNode($env:LOGBEAMLINK_TITULO));\
+        [void]$t.Item(1).AppendChild($x.CreateTextNode($env:LOGBEAMLINK_CORPO));\
+        [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($env:LOGBEAMLINK_AUMID).Show([Windows.UI.Notifications.ToastNotification]::new($x))";
+    let (titulo, corpo) = (titulo.to_string(), corpo.to_string());
+    std::thread::spawn(move || {
+        let r = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", SCRIPT])
+            .env("LOGBEAMLINK_TITULO", &titulo)
+            .env("LOGBEAMLINK_CORPO", &corpo)
+            .env("LOGBEAMLINK_AUMID", APP_ID)
+            .creation_flags(SEM_JANELA)
+            .status();
+        if !matches!(r, Ok(s) if s.success()) {
+            echolink::log!("notification failed: {r:?}");
+        }
     });
 }
 

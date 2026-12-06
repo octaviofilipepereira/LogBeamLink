@@ -8,6 +8,7 @@
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::io::Write;
+#[cfg(unix)]
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::PathBuf;
 
@@ -185,11 +186,16 @@ impl Config {
     }
 }
 
-/// Write the settings, readable only by you.
+/// Write the settings, readable only by you. On Windows the folder (%APPDATA%) is already the user's own.
 pub fn save(cfg: &Config) -> Result<()> {
     let p = path();
     std::fs::create_dir_all(p.parent().unwrap())?;
-    let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&p)?;
+    let mut opcoes = std::fs::OpenOptions::new();
+    opcoes.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    opcoes.mode(0o600);
+    let mut f = opcoes.open(&p)?;
+    #[cfg(unix)]
     f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
     f.write_all(toml::to_string(cfg)?.as_bytes())?;
     Ok(())
@@ -232,9 +238,12 @@ fn old_path() -> PathBuf {
 
 fn read(p: &PathBuf) -> Result<Config> {
     let text = std::fs::read_to_string(p).with_context(|| format!("reading {}", p.display()))?;
-    let mode = std::fs::metadata(p)?.permissions().mode();
-    if mode & 0o077 != 0 {
-        std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o600))?;
+    #[cfg(unix)]
+    {
+        let mode = std::fs::metadata(p)?.permissions().mode();
+        if mode & 0o077 != 0 {
+            std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o600))?;
+        }
     }
     let mut c: Config = toml::from_str(&text).with_context(|| format!("reading {}", p.display()))?;
     c.callsign = c.callsign.trim().to_uppercase();

@@ -1,6 +1,6 @@
 //! Activity log at ~/.local/state/logbeamlink/activity.log, for following
 //! what the program does (`tail -f`) and for troubleshooting connections.
-//! The previous run's log is kept as activity.log.old.
+//! The previous run's log is kept as activity.log.old. On Windows: %LOCALAPPDATA%\logbeamlink\activity.log.
 
 use std::fs::File;
 use std::io::Write;
@@ -11,10 +11,17 @@ use std::time::{SystemTime, UNIX_EPOCH};
 static LOG: OnceLock<Mutex<(File, i64)>> = OnceLock::new();
 
 pub fn path() -> PathBuf {
-    dirs::state_dir().unwrap_or_else(|| PathBuf::from(".")).join("logbeamlink/activity.log")
+    dirs::state_dir().or_else(dirs::data_local_dir).unwrap_or_else(|| PathBuf::from(".")).join("logbeamlink/activity.log")
+}
+
+/// Seconds east of UTC, as Windows gives it.
+#[cfg(windows)]
+fn utc_offset() -> i64 {
+    crate::hora::desvio_utc()
 }
 
 /// Seconds east of UTC, from `date +%z` (e.g. "-0500").
+#[cfg(not(windows))]
 fn utc_offset() -> i64 {
     let z = std::process::Command::new("date")
         .arg("+%z")

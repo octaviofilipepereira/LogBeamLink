@@ -1,0 +1,112 @@
+# Code & Powered by: Octávio Filipe Pereira Gonçalves / CT7BFV
+# © 2026 Octávio Filipe Pereira Gonçalves — Todos os direitos reservados
+# Licença GPL v3 (https://www.gnu.org/licenses/gpl-3.0.pt-br.html | https://www.gnu.org/licenses/gpl-3.0.html.en)
+# LogBeamLink for Windows: builds the program with GTK 4 from MSYS2 (UCRT64), runs the tests, gathers the program
+# folder, takes pictures of the window in the 4 languages (demonstration mode), makes the installer (Inno Setup),
+# installs it with no questions, opens the installed copy, and removes it again. The installer, a zip of the
+# folder and the pictures are kept as artifacts of the run. Nothing is published from here.
+name: Windows
+
+on:
+  push:
+    branches: [unstable]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      CARGO_HOME: ${{ github.workspace }}\.cargo-home
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-gsm
+            mingw-w64-ucrt-x86_64-adwaita-icon-theme
+            mingw-w64-ucrt-x86_64-librsvg
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            target
+          key: windows-ucrt64-${{ hashFiles('Cargo.lock') }}
+
+      - name: Versions
+        run: |
+          rustc --version
+          cargo --version
+          echo "gtk4 $(pkg-config --modversion gtk4)"
+          pacman -Q mingw-w64-ucrt-x86_64-gsm
+          V=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          echo "VERSAO=${V/-rc/~rc}" >> "$GITHUB_ENV"
+          echo "VERSAO_NUM=$(echo "$V" | sed 's/^\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/').0" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Tests
+        run: cargo test --release --locked
+
+      - name: Program folder
+        run: bash packaging/windows/juntar.sh dist/LogBeamLink
+
+      - name: Pictures (the folder as built)
+        shell: pwsh
+        run: packaging/windows/fotografa.ps1 -Programa dist\LogBeamLink\bin\logbeamlink.exe -Saida fotos
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp "/DVersao=$env:VERSAO" "/DVersaoNum=$env:VERSAO_NUM" "/DPasta=$PWD\dist\LogBeamLink" "/DSaida=$PWD\dist" packaging\windows\logbeamlink.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem dist\*.exe | ForEach-Object { "{0}  {1:N0} bytes  SHA-256 {2}" -f $_.Name, $_.Length, (Get-FileHash $_.FullName).Hash }
+          Compress-Archive -Path dist\LogBeamLink -DestinationPath "dist\LogBeamLink-$env:VERSAO-windows-x64.zip"
+
+      - name: Install, open and remove
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist\LogBeamLink-Setup-*.exe).FullName
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/LOG=instalar.log' -Wait -PassThru
+          "instalador: código $($p.ExitCode)"
+          $exe = "$env:LOCALAPPDATA\Programs\LogBeamLink\bin\logbeamlink.exe"
+          if (-not (Test-Path $exe)) { Get-Content instalar.log -Tail 30; throw "não instalado: $exe" }
+          $atalho = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\LogBeamLink.lnk"
+          "atalho do menu Iniciar: $(Test-Path $atalho)"
+          packaging/windows/fotografa.ps1 -Programa $exe -Saida fotos-instalado
+          $u = "$env:LOCALAPPDATA\Programs\LogBeamLink\unins000.exe"
+          $p = Start-Process $u -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          Start-Sleep -Seconds 3
+          "desinstalador: código $($p.ExitCode); programa ainda lá: $(Test-Path $exe)"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: LogBeamLink-windows-${{ github.sha }}
+          path: |
+            dist/LogBeamLink-Setup-*.exe
+            dist/LogBeamLink-*-windows-x64.zip
+            fotos/
+            fotos-instalado/
+            instalar.log
+          retention-days: 30
+          if-no-files-found: warn

@@ -2,8 +2,8 @@
 // © 2026 Octávio Filipe Pereira Gonçalves — Todos os direitos reservados
 // Licença GPL v3 (https://www.gnu.org/licenses/gpl-3.0.pt-br.html | https://www.gnu.org/licenses/gpl-3.0.html.en)
 //! The window's texts in Portuguese (Portugal), English, Spanish and French. Each key has its four texts on one
-//! line, so no language can miss one. The language is the session's (LANGUAGE, LC_ALL, LC_MESSAGES, LANG); any
-//! other language gets English.
+//! line, so no language can miss one. The language is the session's (LANGUAGE, LC_ALL, LC_MESSAGES, LANG; on
+//! Windows, the system's); any other language gets English.
 
 use echolink::msg::Msg;
 use std::collections::HashMap;
@@ -210,7 +210,7 @@ const TEXTOS: &[(&str, [&str; 4])] = &[
     ("v_save", ["Não foi possível guardar as definições: {detail}", "Couldn't save the settings: {detail}", "No se pudieron guardar los ajustes: {detail}", "Impossible d’enregistrer les paramètres : {detail}"]),
     // about
     ("ab_version", ["Versão", "Version", "Versión", "Version"]),
-    ("ab_desc", ["Cliente para a rede EchoLink®, para o LogBeamOS e outros sistemas Linux.", "Client for the EchoLink® network, for LogBeamOS and other Linux systems.", "Cliente para la red EchoLink®, para LogBeamOS y otros sistemas Linux.", "Client pour le réseau EchoLink®, pour LogBeamOS et d’autres systèmes Linux."]),
+    ("ab_desc", ["Cliente para a rede EchoLink®, para o LogBeamOS e outros sistemas, Linux e Windows.", "Client for the EchoLink® network, for LogBeamOS and other systems, Linux and Windows.", "Cliente para la red EchoLink®, para LogBeamOS y otros sistemas, Linux y Windows.", "Client pour le réseau EchoLink®, pour LogBeamOS et d’autres systèmes, Linux et Windows."]),
     ("ab_dev", ["Desenvolvido por", "Developed by", "Desarrollado por", "Développé par"]),
     ("ab_countries", ["Prefixos dos países", "Country prefixes", "Prefijos de los países", "Préfixes des pays"]),
     ("ab_license", ["Licença", "Licence", "Licencia", "Licence"]),
@@ -453,25 +453,31 @@ const TEXTOS: &[(&str, [&str; 4])] = &[
     ]),
 ];
 
-/// The session's language: 0 pt, 1 en, 2 es, 3 fr.
+/// The session's language: 0 pt, 1 en, 2 es, 3 fr. The environment first (Linux); without it (Windows), the
+/// language GLib reads from the system.
 pub fn lingua() -> usize {
     static L: OnceLock<usize> = OnceLock::new();
     *L.get_or_init(|| {
-        for var in ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"] {
-            let v = std::env::var(var).unwrap_or_default();
+        let vars = ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"].map(|var| std::env::var(var).unwrap_or_default());
+        let sistema = gtk::glib::language_names().into_iter().map(|n| n.to_string());
+        for v in vars.into_iter().chain(sistema) {
             let v = v.split(':').next().unwrap_or("").trim();
             if v.is_empty() || v == "C" || v.starts_with("C.") || v == "POSIX" {
                 continue;
             }
-            return match v.get(..2) {
-                Some("pt") => 0,
-                Some("es") => 2,
-                Some("fr") => 3,
-                _ => 1,
-            };
+            return codigo(v);
         }
         1
     })
+}
+
+fn codigo(v: &str) -> usize {
+    match v.get(..2) {
+        Some("pt") => 0,
+        Some("es") => 2,
+        Some("fr") => 3,
+        _ => 1,
+    }
 }
 
 fn indice() -> &'static HashMap<&'static str, usize> {

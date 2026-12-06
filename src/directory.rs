@@ -89,6 +89,12 @@ fn connect(servers: &[String]) -> Result<TcpStream> {
     Err(last.unwrap_or_else(|| anyhow::anyhow!("no directory servers configured")))
 }
 
+#[cfg(windows)]
+fn local_hhmm() -> String {
+    crate::hora::local_hhmm()
+}
+
+#[cfg(not(windows))]
 fn local_hhmm() -> String {
     // libc-free local time: ask the system's `date`, falling back to UTC.
     std::process::Command::new("date")
