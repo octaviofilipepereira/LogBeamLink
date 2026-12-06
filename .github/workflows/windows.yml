@@ -65,6 +65,27 @@ jobs:
       - name: Tests
         run: cargo test --release --locked
 
+      # The machine runs on UTC: with the time zone of Paris the offset the program reads must be Windows' own
+      - name: Time zone of Paris
+        shell: pwsh
+        run: |
+          "FUSO_ORIGINAL=$((Get-TimeZone).Id)" >> $env:GITHUB_ENV
+          Set-TimeZone -Id 'Romance Standard Time'
+          $d = [int](Get-TimeZone).GetUtcOffset((Get-Date)).TotalSeconds
+          "fuso: $((Get-TimeZone).Id), desvio $d s"
+          "LOGBEAMLINK_DESVIO_ESPERADO=$d" >> $env:GITHUB_ENV
+
+      - name: Tests of the local time
+        run: cargo test --release --locked --lib hora -- --nocapture
+
+      - name: Time zone back
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:FUSO_ORIGINAL) { Set-TimeZone -Id $env:FUSO_ORIGINAL }
+          "fuso: $((Get-TimeZone).Id)"
+          "LOGBEAMLINK_DESVIO_ESPERADO=" >> $env:GITHUB_ENV
+
       - name: Program folder
         run: bash packaging/windows/juntar.sh dist/LogBeamLink
 
@@ -85,6 +106,7 @@ jobs:
       - name: Install, open and remove
         shell: pwsh
         run: |
+          $erros = @()
           $setup = (Get-ChildItem dist\LogBeamLink-Setup-*.exe).FullName
           $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/LOG=instalar.log' -Wait -PassThru
           "instalador: código $($p.ExitCode)"
@@ -92,11 +114,18 @@ jobs:
           if (-not (Test-Path $exe)) { Get-Content instalar.log -Tail 30; throw "não instalado: $exe" }
           $atalho = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\LogBeamLink.lnk"
           "atalho do menu Iniciar: $(Test-Path $atalho)"
+          if (-not (Test-Path $atalho)) { $erros += 'atalho' }
           packaging/windows/fotografa.ps1 -Programa $exe -Saida fotos-instalado
+          if ($LASTEXITCODE) { $erros += 'fotografias' }
+          packaging/windows/ensaia.ps1 -Programa $exe -Codigo src\bin\logbeamlink\main.rs -Saida fotos-ensaios
+          if ($LASTEXITCODE) { $erros += 'ensaios' }
           $u = "$env:LOCALAPPDATA\Programs\LogBeamLink\unins000.exe"
           $p = Start-Process $u -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
           Start-Sleep -Seconds 3
-          "desinstalador: código $($p.ExitCode); programa ainda lá: $(Test-Path $exe)"
+          "desinstalador: código $($p.ExitCode); programa ainda lá: $(Test-Path $exe); atalho ainda lá: $(Test-Path $atalho)"
+          if ($p.ExitCode -ne 0 -or (Test-Path $exe) -or (Test-Path $atalho)) { $erros += 'remoção' }
+          if ($erros) { throw "falhou: $($erros -join ', ')" }
+          $global:LASTEXITCODE = 0
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -107,6 +136,7 @@ jobs:
             dist/LogBeamLink-*-windows-x64.zip
             fotos/
             fotos-instalado/
+            fotos-ensaios/
             instalar.log
           retention-days: 30
           if-no-files-found: warn

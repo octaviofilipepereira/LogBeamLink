@@ -71,4 +71,17 @@ mod tests {
         assert_eq!(h.len(), 5, "{h}");
         assert_eq!(&h[2..3], ":");
     }
+
+    /// With LOGBEAMLINK_DESVIO_ESPERADO (seconds), the offset must be that one: the build sets the time zone of
+    /// Paris (3600 in winter, 7200 in summer) and gives what Windows says.
+    #[test]
+    fn offset_is_the_one_windows_gives() {
+        let esperado = std::env::var("LOGBEAMLINK_DESVIO_ESPERADO").unwrap_or_default();
+        if esperado.trim().is_empty() {
+            return;
+        }
+        let desvio = super::desvio_utc();
+        println!("desvio lido: {desvio} s; hora local: {}", super::local_hhmm());
+        assert_eq!(desvio, esperado.trim().parse::<i64>().unwrap());
+    }
 }
