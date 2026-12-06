@@ -569,6 +569,60 @@ fn coluna<T: Clone + 'static>(
     c
 }
 
+/// What a click on a column's title sorts by (a second click reverses it). `chave` compares two rows; rows that
+/// compare equal keep the list's own order (favorites first, then the callsign).
+fn ordem<T: 'static>(chave: impl Fn(&T, &T) -> std::cmp::Ordering + 'static) -> gtk::CustomSorter {
+    gtk::CustomSorter::new(move |a, b| {
+        let a = a.downcast_ref::<glib::BoxedAnyObject>().and_then(|x| x.try_borrow::<T>().ok());
+        let b = b.downcast_ref::<glib::BoxedAnyObject>().and_then(|x| x.try_borrow::<T>().ok());
+        match (a, b) {
+            (Some(a), Some(b)) => chave(&a, &b).into(),
+            _ => gtk::Ordering::Equal,
+        }
+    })
+}
+
+/// Text in alphabetical order, upper and lower case alike.
+fn alfabetica(a: &str, b: &str) -> std::cmp::Ordering {
+    a.trim().chars().flat_map(char::to_lowercase).cmp(b.trim().chars().flat_map(char::to_lowercase))
+}
+
+thread_local! {
+    /// Callsign -> the collation key of its country's name in the session's language (the flag columns; the list
+    /// has thousands of stations, and a sort compares each one many times).
+    static PAIS_ORDEM: RefCell<HashMap<String, Option<Rc<glib::CollationKey>>>> = RefCell::new(HashMap::new());
+}
+
+/// The flag columns: by the country's name, as the language sorts it; conferences and unknown prefixes last.
+fn ordem_pais(a: &str, b: &str) -> std::cmp::Ordering {
+    fn chave(m: &mut HashMap<String, Option<Rc<glib::CollationKey>>>, call: &str) -> Option<Rc<glib::CollationKey>> {
+        m.entry(call.to_uppercase())
+            .or_insert_with(|| paises::codigo(call).map(|c| Rc::new(glib::CollationKey::from(continentes::nome(c)))))
+            .clone()
+    }
+    PAIS_ORDEM.with(|m| {
+        let mut m = m.borrow_mut();
+        match (chave(&mut m, a), chave(&mut m, b)) {
+            (Some(x), Some(y)) => x.cmp(&y),
+            (Some(_), None) => std::cmp::Ordering::Less,
+            (None, Some(_)) => std::cmp::Ordering::Greater,
+            (None, None) => std::cmp::Ordering::Equal,
+        }
+    })
+}
+
+/// The "Connected" column: empty, busy, the users connected (by their number), and the station we are connected to.
+fn ordem_ligados(s: &Station) -> (u8, u32) {
+    if LIGADO.with(|l| l.borrow().eq_ignore_ascii_case(&s.callsign)) {
+        return (3, 0);
+    }
+    match ligados(&s.description) {
+        (_, Some(n)) => (2, n.split('/').next().and_then(|a| a.trim().parse().ok()).unwrap_or(0)),
+        _ if s.busy => (1, 0),
+        _ => (0, 0),
+    }
+}
+
 /// The callsign with its type; in the accent colour when it came in or changed in the last list, with a mark when
 /// it is new.
 fn col_indicativo(s: &Station) -> String {
@@ -1364,11 +1418,14 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         gtk::CustomFilter::new(move |o| objecto::<Station>(o).is_some_and(|s| vista.borrow().aceita(&s)))
     };
     let filtrada = gtk::FilterListModel::new(Some(lista.clone()), Some(filtro.clone()));
-    let selecao = gtk::SingleSelection::new(Some(filtrada.clone()));
+    // a click on a column's title sorts the list by it (the column view's sorter); until then, the list's own order
+    let ordenada = gtk::SortListModel::new(Some(filtrada.clone()), None::<gtk::Sorter>);
+    let selecao = gtk::SingleSelection::new(Some(ordenada.clone()));
     selecao.set_autoselect(false);
     selecao.set_can_unselect(true);
     let colunas = gtk::ColumnView::new(Some(selecao.clone()));
     colunas.set_vexpand(true);
+    ordenada.set_sorter(colunas.sorter().as_ref());
 
     let lista_h = gio::ListStore::new::<glib::BoxedAnyObject>();
     let filtro_h = {
@@ -1376,10 +1433,12 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         gtk::CustomFilter::new(move |o| objecto::<Contacto>(o).is_some_and(|c| vista.borrow().aceita_contacto(&c)))
     };
     let filtrada_h = gtk::FilterListModel::new(Some(lista_h.clone()), Some(filtro_h.clone()));
-    let selecao_h = gtk::SingleSelection::new(Some(filtrada_h.clone()));
+    let ordenada_h = gtk::SortListModel::new(Some(filtrada_h.clone()), None::<gtk::Sorter>);
+    let selecao_h = gtk::SingleSelection::new(Some(ordenada_h.clone()));
     selecao_h.set_autoselect(false);
     let colunas_h = gtk::ColumnView::new(Some(selecao_h));
     colunas_h.set_vexpand(true);
+    ordenada_h.set_sorter(colunas_h.sorter().as_ref());
 
     // The window, for the pages made before it (the agenda, the map)
     let jc: Rc<RefCell<Option<Janela>>> = Rc::new(RefCell::new(None));
@@ -1672,6 +1731,13 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         }
         let c = gtk::ColumnViewColumn::new(None, Some(fab));
         c.set_fixed_width(36);
+        // favorites first
+        let v = vista.clone();
+        c.set_sorter(Some(&ordem::<Station>(move |a, b| {
+            let Ok(v) = v.try_borrow() else { return std::cmp::Ordering::Equal };
+            let fora = |s: &Station| !v.favoritos.contains(&s.callsign.to_uppercase());
+            fora(a).cmp(&fora(b))
+        })));
         colunas.append_column(&c);
     }
     // Alarm: a bell, lit when the station's coming, going and changes are told
@@ -1709,21 +1775,77 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         }
         let c = gtk::ColumnViewColumn::new(None, Some(fab));
         c.set_fixed_width(32);
+        // stations with an alarm first
+        let v = vista.clone();
+        c.set_sorter(Some(&ordem::<Station>(move |a, b| {
+            let Ok(v) = v.try_borrow() else { return std::cmp::Ordering::Equal };
+            let fora = |s: &Station| !v.alarmes.contains(&vigia::chave(&s.callsign));
+            fora(a).cmp(&fora(b))
+        })));
         colunas.append_column(&c);
     }
-    colunas.append_column(&coluna::<Station>("", |s| paises::bandeira_de(&s.callsign), false, false, 40, Some("bandeira")));
-    colunas.append_column(&coluna::<Station>(t("c_call"), col_indicativo, true, false, 150, None));
-    colunas.append_column(&coluna::<Station>(t("c_place"), col_local, true, true, 0, None));
-    colunas.append_column(&coluna::<Station>(t("c_node"), |s| s.id.to_string(), false, false, 75, Some("dim-label")));
-    colunas.append_column(&coluna::<Station>(t("c_linked"), col_ligados, true, false, 100, None));
+    for (c, o) in [
+        (
+            coluna::<Station>("", |s| paises::bandeira_de(&s.callsign), false, false, 40, Some("bandeira")),
+            ordem::<Station>(|a, b| ordem_pais(&a.callsign, &b.callsign)),
+        ),
+        (coluna::<Station>(t("c_call"), col_indicativo, true, false, 150, None), ordem::<Station>(|a, b| alfabetica(&a.callsign, &b.callsign))),
+        (coluna::<Station>(t("c_place"), col_local, true, true, 0, None), ordem::<Station>(|a, b| alfabetica(&a.description, &b.description))),
+        (coluna::<Station>(t("c_node"), |s| s.id.to_string(), false, false, 75, Some("dim-label")), ordem::<Station>(|a, b| a.id.cmp(&b.id))),
+        (coluna::<Station>(t("c_linked"), col_ligados, true, false, 100, None), ordem::<Station>(|a, b| ordem_ligados(a).cmp(&ordem_ligados(b)))),
+    ] {
+        c.set_sorter(Some(&o));
+        colunas.append_column(&c);
+    }
 
-    // History columns: date, time (UTC), flag, callsign, node, duration.
-    colunas_h.append_column(&coluna::<Contacto>(t("h_date"), |c| utc(c.inicio, "%Y-%m-%d"), false, false, 105, None));
-    colunas_h.append_column(&coluna::<Contacto>(t("h_time"), |c| utc(c.inicio, "%H:%M"), false, false, 95, None));
-    colunas_h.append_column(&coluna::<Contacto>("", |c| paises::bandeira_de(&c.indicativo), false, false, 40, Some("bandeira")));
-    colunas_h.append_column(&coluna::<Contacto>(t("c_call"), col_h_indicativo, true, true, 0, None));
-    colunas_h.append_column(&coluna::<Contacto>(t("c_node"), |c| if c.no > 0 { c.no.to_string() } else { String::new() }, false, false, 90, Some("dim-label")));
-    colunas_h.append_column(&coluna::<Contacto>(t("h_dur"), |c| historico::duracao(c.duracao), false, false, 90, None));
+    // History columns: date, time (UTC), flag, callsign, node, duration; the time sorts by the hour of the day.
+    for (c, o) in [
+        (coluna::<Contacto>(t("h_date"), |c| utc(c.inicio, "%Y-%m-%d"), false, false, 105, None), ordem::<Contacto>(|a, b| a.inicio.cmp(&b.inicio))),
+        (
+            coluna::<Contacto>(t("h_time"), |c| utc(c.inicio, "%H:%M"), false, false, 95, None),
+            ordem::<Contacto>(|a, b| a.inicio.rem_euclid(86_400).cmp(&b.inicio.rem_euclid(86_400))),
+        ),
+        (
+            coluna::<Contacto>("", |c| paises::bandeira_de(&c.indicativo), false, false, 40, Some("bandeira")),
+            ordem::<Contacto>(|a, b| ordem_pais(&a.indicativo, &b.indicativo)),
+        ),
+        (coluna::<Contacto>(t("c_call"), col_h_indicativo, true, true, 0, None), ordem::<Contacto>(|a, b| alfabetica(&a.indicativo, &b.indicativo))),
+        (
+            coluna::<Contacto>(t("c_node"), |c| if c.no > 0 { c.no.to_string() } else { String::new() }, false, false, 90, Some("dim-label")),
+            ordem::<Contacto>(|a, b| a.no.cmp(&b.no)),
+        ),
+        (coluna::<Contacto>(t("h_dur"), |c| historico::duracao(c.duracao), false, false, 90, None), ordem::<Contacto>(|a, b| a.duracao.cmp(&b.duracao))),
+    ] {
+        c.set_sorter(Some(&o));
+        colunas_h.append_column(&c);
+    }
+    // The order chosen goes to the activity log, with the first rows (the tests read it): the column by its place
+    // (the star, the bell and the flag have no title) and its title.
+    for (cv, primeiras) in [
+        (colunas.clone(), Box::new(|o: &glib::Object| objecto::<Station>(o).map(|s| s.callsign)) as Box<dyn Fn(&glib::Object) -> Option<String>>),
+        (colunas_h.clone(), Box::new(|o: &glib::Object| objecto::<Contacto>(o).map(|c| format!("{} {}", c.indicativo, utc(c.inicio, "%Y-%m-%d %H:%M"))))),
+    ] {
+        let Some(s) = cv.sorter().and_downcast::<gtk::ColumnViewSorter>() else { continue };
+        let fraca = cv.downgrade();
+        s.connect_changed(move |s, _| {
+            let Some(cv) = fraca.upgrade() else { return };
+            let col = s.primary_sort_column();
+            let colunas = cv.columns();
+            let lugar = col.as_ref().and_then(|c| {
+                let c: &glib::Object = c.upcast_ref();
+                (0..colunas.n_items()).find(|&i| colunas.item(i).as_ref() == Some(c))
+            });
+            let titulo = col.and_then(|c| c.title()).map(|t| t.to_string()).unwrap_or_default();
+            let sentido = if s.primary_sort_order() == gtk::SortType::Descending { "descending" } else { "ascending" };
+            let linhas: Vec<String> =
+                cv.model().map(|m| (0..m.n_items().min(3)).filter_map(|i| m.item(i).and_then(|o| primeiras(&o))).collect()).unwrap_or_default();
+            echolink::log!("sort: column {} \"{titulo}\", {sentido}; first: {}", lugar.map(|i| i + 1).unwrap_or(0), linhas.join(" | "));
+            // back to the top: by itself GTK keeps in sight the row that was at the top, wherever it went
+            if !linhas.is_empty() {
+                cv.scroll_to(0, None, gtk::ListScrollFlags::NONE, None);
+            }
+        });
+    }
 
     // A click on a callsign of "At the station" finds it in the list
     {
@@ -2299,8 +2421,9 @@ fn actualiza(j: &Janela, estado: &Rc<RefCell<Estado>>, vista: &Rc<RefCell<Vista>
         enche_mundo(j, vista, s, &e.historico);
         // The new list keeps the station that was selected
         if let Some(c) = sel {
-            let pos = (0..j.filtrada.n_items())
-                .find(|&i| j.filtrada.item(i).and_then(|o| objecto::<Station>(&o)).is_some_and(|x| x.callsign == c));
+            // (in the order shown: the selection's model is the sorted one)
+            let pos = (0..j.selecao.n_items())
+                .find(|&i| j.selecao.item(i).and_then(|o| objecto::<Station>(&o)).is_some_and(|x| x.callsign == c));
             if let Some(i) = pos {
                 j.selecao.set_selected(i);
             }
@@ -2666,5 +2789,25 @@ mod tests {
         assert_eq!(lido.grupos.len(), 1);
         assert_eq!(lido.grupos[0].0, "AllStar");
         assert_eq!(lido.grupos[0].1.len(), 13, "{:?}", lido.grupos[0].1);
+    }
+
+    /// The orders of the columns (a click on a title): text with upper and lower case alike, the countries by name
+    /// with conferences and unknown prefixes last, and the "Connected" column.
+    #[test]
+    fn column_orders() {
+        use std::cmp::Ordering::*;
+        assert_eq!(alfabetica("ct7apz", "CT7BFV"), Less);
+        assert_eq!(alfabetica(" CT7BFV", "ct7bfv"), Equal);
+        assert_eq!(alfabetica("Faro", "dreia"), Greater);
+        // Germany before Portugal in the four languages (Alemanha, Germany, Alemania, Allemagne)
+        assert_eq!(ordem_pais("DL1ABC", "CT7BFV"), Less);
+        assert_eq!(ordem_pais("CT7BFV", "CS5ABC"), Equal);
+        assert_eq!(ordem_pais("CT7BFV", "*EUROPA-DEMO*"), Less);
+        assert_eq!(ordem_pais("*EUROPA-DEMO*", "CT7BFV"), Greater);
+        let st = |desc: &str, busy: bool| Station { callsign: "CQ0DEMO-R".into(), description: desc.into(), busy, id: 1, ip: std::net::Ipv4Addr::UNSPECIFIED };
+        assert_eq!(ordem_ligados(&st("Faro", false)), (0, 0));
+        assert_eq!(ordem_ligados(&st("Faro", true)), (1, 0));
+        assert_eq!(ordem_ligados(&st("Conferência [3/50]", true)), (2, 3));
+        assert!(ordem_ligados(&st("Conferência [12/50]", false)) > ordem_ligados(&st("Conferência [3/50]", false)));
     }
 }

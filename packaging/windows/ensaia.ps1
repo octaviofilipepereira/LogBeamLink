@@ -12,7 +12,8 @@
 #      run by the workflow with the time zone of Paris), with the line of letra.rs: the flags font loaded from the
 #      program folder and put after the system's font, one point bigger;
 #   5. the star and the bell of the station list: a double click leaves them as they were, a single click turns
-#      them over.
+#      them over;
+#   6. a click on a column title sorts the list by it (twice: the other way round).
 # Usage: ensaia.ps1 -Programa <installed logbeamlink.exe> -Codigo src\bin\logbeamlink\main.rs -Saida fotos-ensaios
 param(
     [Parameter(Mandatory = $true)][string]$Programa,
@@ -325,6 +326,29 @@ if ($h -eq [IntPtr]::Zero) { Write-Host 'SEM JANELA: estrela e sino'; $falhas++ 
             Write-Host "$($s.Nome): acesas $n0 -> $n1 $(if ($certo) { 'certo' } else { 'ERRADO' })"
             if (-not $certo) { $falhas++ }
             $antes = $depois
+        }
+
+        # 6. Sorting by a click on a column title, 30 px above the first row: main.rs writes the order to the
+        # activity log with the first three rows. The flag sorts by country and then, as the clicks before left it,
+        # by callsign from Z to A.
+        $ty = $sy - 30
+        $ordens = @(
+            @{ X = $sx + 130; Foto = 'ordem-1-indicativo'; Linha = 'sort: column 4 "Indicativo", ascending; first: *DX-NET-DEMO* | *ECHOTEST* | *EUROPA-DEMO*' },
+            @{ X = $sx + 130; Foto = 'ordem-2-indicativo-desc'; Linha = 'sort: column 4 "Indicativo", descending; first: GM4DEMO | G4DEMO-R | F6DEMO' },
+            @{ X = $sx + 67; Foto = 'ordem-3-bandeira'; Linha = 'sort: column 3 "", ascending; first: DL1DEMO | GM4DEMO | EA7DEMO-R' }
+        )
+        foreach ($o in $ordens) {
+            $n = if (Test-Path $registo) { @(Get-Content -LiteralPath $registo -Encoding UTF8).Count } else { 0 }
+            [LblEstrela]::Clique($o.X, $ty, 1)
+            [void][LblEstrela]::SetCursorPos($longe[0], $longe[1])
+            Start-Sleep -Milliseconds 1200
+            Foto-Ecra (Join-Path $Saida "$($o.Foto).png")
+            $novas = if (Test-Path $registo) {
+                @(Get-Content -LiteralPath $registo -Encoding UTF8 | Select-Object -Skip $n | Where-Object { $_ -match ' sort: ' })
+            } else { @() }
+            $certo = $novas.Count -eq 1 -and $novas[0].EndsWith($o.Linha)
+            Write-Host "título em $($o.X),${ty}: $(if ($novas) { $novas -join ' / ' } else { 'sem linha sort:' }) $(if ($certo) { 'certo' } else { 'ERRADO' })"
+            if (-not $certo) { $falhas++ }
         }
     }
     [void]$p.CloseMainWindow()
