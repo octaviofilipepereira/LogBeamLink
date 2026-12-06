@@ -79,7 +79,7 @@ O LogBeamLink liga o computador à rede EchoLink® com o microfone e o altifalan
 
 | Sistema | Estado |
 |---|---|
-| LogBeamOS (repositório apt do LogBeamOS) | ✅ Disponível |
+| LogBeamOS (vem com o sistema, a partir do LogBeamOS Update 1.0.0-6) | ✅ Disponível |
 | Ubuntu 24.04 ou mais recente, Debian 13 ou mais recente e outras distribuições com a mesma base, em amd64 (`.deb`) | ✅ Disponível |
 | Windows 10 e 11 de 64 bits (instalador `.exe`) | ✅ Disponível |
 | Distribuições com pacotes `.rpm` | 🛠️ Em preparação |
@@ -97,11 +97,7 @@ O LogBeamLink liga o computador à rede EchoLink® com o microfone e o altifalan
 
 ### No LogBeamOS
 
-O pacote está no repositório apt do LogBeamOS:
-
-```
-sudo apt update && sudo apt install logbeamlink
-```
+O LogBeamLink vem com o LogBeamOS, a partir do LogBeamOS Update 1.0.0-6: chega e actualiza-se pelo **Actualizar LogBeamOS**, como os outros programas de rádio. Faz parte do sistema: não é preciso instalá-lo nem se deve remover.
 
 ### Windows
 

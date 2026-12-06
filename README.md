@@ -79,7 +79,7 @@ LogBeamLink connects the computer to the EchoLink® network with the microphone 
 
 | System | Status |
 |---|---|
-| LogBeamOS (LogBeamOS apt repository) | ✅ Available |
+| LogBeamOS (comes with the system, from LogBeamOS Update 1.0.0-6) | ✅ Available |
 | Ubuntu 24.04 or later, Debian 13 or later and other distributions with the same base, on amd64 (`.deb`) | ✅ Available |
 | 64-bit Windows 10 and 11 (`.exe` installer) | ✅ Available |
 | Distributions with `.rpm` packages | 🛠️ In preparation |
@@ -97,11 +97,7 @@ LogBeamLink connects the computer to the EchoLink® network with the microphone 
 
 ### On LogBeamOS
 
-The package is in the LogBeamOS apt repository:
-
-```
-sudo apt update && sudo apt install logbeamlink
-```
+LogBeamLink comes with LogBeamOS, from LogBeamOS Update 1.0.0-6: it arrives and is updated through **Update LogBeamOS**, like the other radio programs. It is part of the system: there is no need to install it, and it should not be removed.
 
 ### Windows
 
