@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- LogBeamLink: the dark display, a microphone in the green ring of the talk button, and the radio waves -->
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="#1d2730"/>
+  <path d="M34 40 a42 42 0 0 1 60 0" fill="none" stroke="#1f9ede" stroke-width="6" stroke-linecap="round"/>
+  <path d="M45 50 a26 26 0 0 1 38 0" fill="none" stroke="#1f9ede" stroke-width="6" stroke-linecap="round" opacity="0.75"/>
+  <circle cx="64" cy="82" r="27" fill="none" stroke="#73d216" stroke-width="7"/>
+  <rect x="56" y="64" width="16" height="25" rx="8" fill="#ffffff"/>
+  <path d="M50 82 a14 14 0 0 0 28 0" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <line x1="64" y1="96" x2="64" y2="101" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+</svg>

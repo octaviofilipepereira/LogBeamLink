@@ -1,0 +1,180 @@
+<p align="center"><img src="docs/images/logo.png" width="96" alt="LogBeamLink"></p>
+
+<h1 align="center">LogBeamLink</h1>
+
+<p align="center"><b>Cliente para la red EchoLink®, para LogBeamOS y otros sistemas Linux. Versión para Windows en preparación.</b></p>
+
+<p align="center">
+  <a href="https://github.com/octaviofilipepereira/LogBeamLink/releases"><img alt="Descargar" src="https://img.shields.io/badge/descargar-versiones-2f81f7"></a>
+  <img alt="Linux (.deb)" src="https://img.shields.io/badge/Linux-.deb-e95420">
+  <a href="https://www.gnu.org/licenses/gpl-3.0.html"><img alt="Licencia GPL v3" src="https://img.shields.io/badge/licencia-GPL%20v3-blue"></a>
+</p>
+
+<p align="center"><a href="README.pt.md">Português</a> · <a href="README.md">English</a> · <b>Español</b> · <a href="README.fr.md">Français</a></p>
+
+---
+
+LogBeamLink conecta el ordenador a la red EchoLink® con el micrófono y el altavoz: repetidores, enlaces, conferencias y otras estaciones de todo el mundo, a partir de la lista del directorio. Tiene favoritos, alarmas, los países por continente y en un mapa, una agenda de nets y el historial de contactos, que se puede exportar en ADIF para cualquier programa de registro. Forma parte de [LogBeamOS](https://logbeam.org) y funciona en otros sistemas Linux con paquetes `.deb`.
+
+> ✅ **No hace falta tener LogBeamOS.** LogBeamLink se instala en cualquier sistema Linux de 64 bits basado en Ubuntu 24.04 o posterior: basta con descargar el `.deb` de la [página de versiones](https://github.com/octaviofilipepereira/LogBeamLink/releases). Vea [Instalar](#instalar).
+
+> 🛠️ **En preparación:** paquetes `.rpm` y AUR (Arch Linux), la versión arm64 (Raspberry Pi) y la versión para Windows.
+
+**Índice:** [Funcionalidades](#funcionalidades) · [Capturas de pantalla](#capturas-de-pantalla) · [Instalar](#instalar) · [Primeros pasos](#primeros-pasos) · [Privacidad](#privacidad) · [Compilar](#compilar) · [Créditos](#créditos) · [Contribuir](#contribuir-y-seguridad) · [Licencia](#licencia)
+
+## Funcionalidades
+
+### Directorio
+
+| Funcionalidad | Descripción |
+|---|---|
+| Lista de estaciones | Todos, repetidores, enlaces, conferencias y usuarios, con la bandera del país. Búsqueda por indicativo, lugar o número de nodo |
+| Nuevas | Las estaciones que entraron en el directorio en la última media hora |
+| Favoritos y alarmas | La estrella marca un favorito. La campana activa una alarma, que avisa cuando la estación entra, sale, queda libre u ocupada |
+| Países y mapa | Los países por continente, con las estaciones de cada uno, y el mapa del mundo |
+| Contactados | Los países ya contactados, tomados del historial, con el número de conexiones |
+
+### Durante el QSO
+
+| Funcionalidad | Descripción |
+|---|---|
+| Indicadores | Niveles de recepción y de transmisión, pérdida y jitter de la recepción, duración del QSO y tiempo de la transmisión |
+| Para transmitir | Mantener pulsado el botón PTT o la barra espaciadora; pulsar una vez para empezar y otra para terminar; o VOX. Cada transmisión tiene un límite de 3 minutos |
+| En la estación | Quién está conectado a la estación o a la conferencia; un clic busca el indicativo en la lista |
+| Chat | Mensajes de texto con la estación conectada |
+| Sonido | Reducción de ruido (RNNoise) en la recepción y en el micrófono, el mismo volumen para estaciones fuertes y débiles, y graves y agudos del micrófono de −12 a +12 dB |
+| Grabación | El QSO grabado en un archivo WAV, en la carpeta Música/LogBeamLink |
+| Prueba de audio | Conecta con *ECHOTEST* (nodo 9999), que devuelve lo que se ha dicho |
+
+### Conexión y registro
+
+| Funcionalidad | Descripción |
+|---|---|
+| Conexión directa o por proxy | Directa, con los puertos UDP 5198 y 5199 abiertos en el router, o por proxy: el más rápido de la lista pública, elegido automáticamente, o uno a elegir. El proxy sirve para Starlink, internet móvil o cuando no se pueden abrir los puertos |
+| Aviso de los puertos | Sin proxy, avisa cuando el router cambia los puertos, lo que impide que algunas estaciones respondan |
+| Llamadas recibidas | La opción «Aceptar llamadas cuando esté libre» decide si LogBeamLink atiende a quien llama. Quien esté en la lista de rechazo (indicativos o códigos de países, como PT, ES, FR) recibe la respuesta de ocupado |
+| Historial | Con quién, cuándo (UTC) y durante cuánto tiempo; doble clic para conectar de nuevo. Exporta en ADIF para cualquier programa de registro |
+| Agenda | Las nets a horas fijas (UTC), con aviso antes y cuando empiezan |
+| Cuatro idiomas | Portugués, inglés, español y francés, según el idioma del sistema; en los demás idiomas, inglés |
+
+## Capturas de pantalla
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/images/es-lista.png"><img src="docs/images/es-lista.png" width="380" alt="Lista de estaciones"></a><br><sub>Lista de estaciones</sub></td>
+    <td align="center"><a href="docs/images/es-ligado.png"><img src="docs/images/es-ligado.png" width="380" alt="Conectado a un repetidor"></a><br><sub>Conectado a un repetidor</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/images/es-paises.png"><img src="docs/images/es-paises.png" width="380" alt="Países por continente"></a><br><sub>Países por continente</sub></td>
+    <td align="center"><a href="docs/images/es-mapa.png"><img src="docs/images/es-mapa.png" width="380" alt="Mapa"></a><br><sub>Mapa</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/images/es-agenda.png"><img src="docs/images/es-agenda.png" width="380" alt="Agenda de nets"></a><br><sub>Agenda de nets</sub></td>
+    <td align="center"><a href="docs/images/es-definicoes-1.png"><img src="docs/images/es-definicoes-1.png" width="380" alt="Ajustes, Conexión a Internet"></a><br><sub>Ajustes → Conexión a Internet</sub></td>
+  </tr>
+</table>
+
+## Instalar
+
+| Sistema | Estado |
+|---|---|
+| LogBeamOS (repositorio apt de LogBeamOS) | ✅ Disponible |
+| Ubuntu 24.04 o posterior y otras distribuciones con la misma base, en amd64 (`.deb`) | ✅ Disponible |
+| Distribuciones con paquetes `.rpm` | 🛠️ En preparación |
+| Arch Linux (AUR) | 🛠️ En preparación |
+| Raspberry Pi y otros sistemas arm64 | 🛠️ En preparación |
+| Windows | 🛠️ En preparación |
+
+### Ubuntu y otros sistemas Linux
+
+- **Requisitos:** sistema de 64 bits (`amd64`) con paquetes `.deb`, basado en Ubuntu 24.04 o posterior. Probado en LogBeamOS y en un Ubuntu 24.04 limpio.
+- **Instalación:** descargue el `.deb` de la [página de versiones](https://github.com/octaviofilipepereira/LogBeamLink/releases) e instálelo con `sudo apt install ./logbeamlink_X.Y.Z_amd64.deb`.
+- **Comprobar el paquete:** `sha256sum logbeamlink_X.Y.Z_amd64.deb`. El resultado debe coincidir con el SHA-256 publicado en la página de la versión.
+- **Desinstalar:** `sudo apt remove logbeamlink`. Los ajustes quedan en `~/.config/logbeamlink`, el historial en `~/.local/share/logbeamlink` y el registro de actividad en `~/.local/state/logbeamlink`.
+
+> ⚠️ El repositorio apt de LogBeamOS es solo para LogBeamOS: trae paquetes propios del sistema, que no deben instalarse en otras distribuciones. En los demás sistemas, instale el `.deb` de la página de versiones.
+
+### En LogBeamOS
+
+El paquete está en el repositorio apt de LogBeamOS:
+
+```
+sudo apt update && sudo apt install logbeamlink
+```
+
+## Primeros pasos
+
+1. Hace falta un indicativo validado en la red EchoLink®, en [echolink.org](https://www.echolink.org).
+2. En el primer arranque se abren los **Ajustes**. En la pestaña **Estación**, indique su indicativo personal (sin -L ni -R), su contraseña de EchoLink, su nombre y su ubicación.
+3. En la pestaña **Conexión a Internet**, elija **Directa** si los puertos UDP 5198 y 5199 están abiertos en el router; si no, o con Starlink o internet móvil, elija **Proxy automático**.
+4. Haga doble clic en una estación de la lista, o indique el número de nodo y pulse **Conectar**. Para hablar, use el botón **PTT** o la barra espaciadora.
+
+> 💡 La **Prueba de audio** conecta con *ECHOTEST*, que devuelve lo que se ha dicho: sirve para ajustar el micrófono antes del primer QSO.
+
+## Privacidad
+
+- LogBeamLink solo se conecta a los servidores de EchoLink® (directorio y lista pública de proxies), al proxy elegido y a las estaciones. No envía datos a LogBeam ni a terceros.
+- La contraseña de EchoLink se guarda en `~/.config/logbeamlink/config.toml`, legible solo por el usuario.
+- El registro de actividad (`~/.local/state/logbeamlink/activity.log`) se queda en el ordenador. Si lo adjunta a un informe de error, quite lo que no quiera hacer público.
+
+## Compilar
+
+<details>
+<summary>Instrucciones para compilar LogBeamLink y su paquete</summary>
+
+<br>
+
+Requisitos: [Rust](https://rustup.rs) reciente (probado con la 1.97) y, en Ubuntu o en una distribución con la misma base:
+
+```
+sudo apt install build-essential pkg-config libgtk-4-dev libasound2-dev libgsm1-dev
+```
+
+Compilar y probar:
+
+```
+cargo build --release
+cargo test --release
+```
+
+La prueba de extremo a extremo conecta el motor a una estación simulada (`tests/peer.py`, en Python 3) en una red privada, sin privilegios de administrador y sin tocar la red del ordenador:
+
+```
+sh tests/run-peer-test.sh
+```
+
+Paquete `.deb`, con la versión de `Cargo.toml` (`1.0.0-rc1` en `Cargo.toml` da `1.0.0~rc1` en el paquete):
+
+```
+packaging/construir-deb.sh 1.0.0 dist
+```
+
+</details>
+
+## Créditos
+
+- El motor de red nació de [echolink-tui](https://github.com/KI6UIT/echolink-tui), de KI6UIT, que sigue el protocolo tal como lo implementa la [echolib de SvxLink](https://github.com/sm0svx/svxlink/tree/master/src/echolib).
+- Prefijos de los países: [cty.dat](https://www.country-files.com), de Jim Reisert AD1C.
+- Mapa: [Natural Earth](https://www.naturalearthdata.com).
+- Reducción de ruido: [nnnoiseless](https://github.com/jneem/nnnoiseless), la versión en Rust de RNNoise.
+
+## Contribuir y seguridad
+
+- Contribuciones: véase [CONTRIBUTING.md](CONTRIBUTING.md).
+- Fallos de seguridad: comuníquelos en privado, como se indica en [SECURITY.md](SECURITY.md).
+
+## Licencia
+
+LogBeamLink es software libre, distribuido bajo la [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) o posterior. El texto completo está en el archivo [LICENSE](LICENSE). Los archivos que vienen de echolink-tui mantienen su licencia original, GPL v2 o posterior, que permite distribuir el conjunto bajo la GPL v3. Los detalles de cada archivo están en [packaging/copyright](packaging/copyright).
+
+## Aviso
+
+- EchoLink® es una marca registrada de Synergenix Interactive, LLC. Este proyecto no está afiliado a ella ni cuenta con su aprobación.
+- LogBeamLink se distribuye sin ninguna garantía, en los términos de la GPL v3 (secciones 15 y 16). El autor no se hace responsable de daños o pérdidas derivados de su uso, ya sea de la versión oficial o de una versión modificada.
+- Quien modifique y distribuya una versión es el único responsable de ella.
+- Las únicas versiones oficiales son las publicadas en la [página de versiones](https://github.com/octaviofilipepereira/LogBeamLink/releases) de este repositorio y en el repositorio apt de LogBeamOS (https://logbeam.org/apt).
+- El nombre LogBeamLink y el icono identifican la versión oficial; las versiones modificadas deben usar otro nombre (GPL v3, sección 7, apartado e).
+
+---
+
+<p align="center">© 2026 Octávio Filipe Pereira Gonçalves (CT7BFV) · <a href="https://logbeam.org">logbeam.org</a></p>

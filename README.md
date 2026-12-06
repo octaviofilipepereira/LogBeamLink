@@ -1,0 +1,180 @@
+<p align="center"><img src="docs/images/logo.png" width="96" alt="LogBeamLink"></p>
+
+<h1 align="center">LogBeamLink</h1>
+
+<p align="center"><b>Client for the EchoLink® network, for LogBeamOS and other Linux systems. Windows version in preparation.</b></p>
+
+<p align="center">
+  <a href="https://github.com/octaviofilipepereira/LogBeamLink/releases"><img alt="Download" src="https://img.shields.io/badge/download-releases-2f81f7"></a>
+  <img alt="Linux (.deb)" src="https://img.shields.io/badge/Linux-.deb-e95420">
+  <a href="https://www.gnu.org/licenses/gpl-3.0.html"><img alt="Licence GPL v3" src="https://img.shields.io/badge/licence-GPL%20v3-blue"></a>
+</p>
+
+<p align="center"><a href="README.pt.md">Português</a> · <b>English</b> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a></p>
+
+---
+
+LogBeamLink connects the computer to the EchoLink® network with the microphone and the speaker: repeaters, links, conferences and other stations around the world, from the directory list. It has favorites, alarms, the countries by continent and on a map, a schedule of nets and the history of contacts, which can be exported to ADIF for any logging program. It is part of [LogBeamOS](https://logbeam.org) and runs on other Linux systems that use `.deb` packages.
+
+> ✅ **LogBeamOS is not required.** LogBeamLink installs on any 64-bit Linux system based on Ubuntu 24.04 or later: just download the `.deb` from the [releases page](https://github.com/octaviofilipepereira/LogBeamLink/releases). See [Install](#install).
+
+> 🛠️ **In preparation:** `.rpm` and AUR (Arch Linux) packages, the arm64 version (Raspberry Pi) and the Windows version.
+
+**Contents:** [Features](#features) · [Screenshots](#screenshots) · [Install](#install) · [Getting started](#getting-started) · [Privacy](#privacy) · [Building](#building) · [Credits](#credits) · [Contributing](#contributing-and-security) · [Licence](#licence)
+
+## Features
+
+### Directory
+
+| Feature | Description |
+|---|---|
+| Station list | All, repeaters, links, conferences and users, with the country flag. Search by callsign, place or node number |
+| New | The stations that joined the directory in the last half hour |
+| Favorites and alarms | The star marks a favorite. The bell turns on an alarm, which tells you when the station comes in, leaves, becomes free or busy |
+| Countries and map | The countries by continent, with the stations of each, and the world map |
+| Worked | The countries already worked, taken from the history, with the number of connections |
+
+### During a QSO
+
+| Feature | Description |
+|---|---|
+| Display | Receive and transmit levels, receive loss and jitter, QSO duration and transmit time |
+| To transmit | Hold the PTT button or the Space bar; press once to start and again to stop; or VOX. Each transmission is limited to 3 minutes |
+| At the station | Who is connected to the station or conference; a click finds the callsign in the list |
+| Chat | Text messages with the connected station |
+| Sound | Noise reduction (RNNoise) on receive and on the microphone, the same volume for strong and weak stations, and microphone bass and treble from −12 to +12 dB |
+| Recording | The QSO recorded to a WAV file, in the Music/LogBeamLink folder |
+| Audio test | Connects to *ECHOTEST* (node 9999), which plays back what you said |
+
+### Connection and logging
+
+| Feature | Description |
+|---|---|
+| Direct or proxy connection | Direct, with UDP ports 5198 and 5199 open on the router, or through a proxy: the fastest from the public list, chosen automatically, or one of your choice. A proxy is for Starlink, mobile internet or when the ports can't be opened |
+| Port warning | Without a proxy, it warns when the router changes the ports, which stops some stations from answering |
+| Incoming calls | The “Accept calls when idle” option decides whether LogBeamLink answers callers. Those on the refusal list (callsigns or country codes such as PT, ES, FR) get the busy answer |
+| History | Who, when (UTC) and for how long; double-click to connect again. Exports to ADIF for any logging program |
+| Schedule | Nets at fixed times (UTC), with a notice before and when they start |
+| Four languages | Portuguese, English, Spanish and French, following the system language; in any other language, English |
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/images/en-lista.png"><img src="docs/images/en-lista.png" width="380" alt="Station list"></a><br><sub>Station list</sub></td>
+    <td align="center"><a href="docs/images/en-ligado.png"><img src="docs/images/en-ligado.png" width="380" alt="Connected to a repeater"></a><br><sub>Connected to a repeater</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/images/en-paises.png"><img src="docs/images/en-paises.png" width="380" alt="Countries by continent"></a><br><sub>Countries by continent</sub></td>
+    <td align="center"><a href="docs/images/en-mapa.png"><img src="docs/images/en-mapa.png" width="380" alt="Map"></a><br><sub>Map</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/images/en-agenda.png"><img src="docs/images/en-agenda.png" width="380" alt="Schedule of nets"></a><br><sub>Schedule of nets</sub></td>
+    <td align="center"><a href="docs/images/en-definicoes-1.png"><img src="docs/images/en-definicoes-1.png" width="380" alt="Settings, Internet connection"></a><br><sub>Settings → Internet connection</sub></td>
+  </tr>
+</table>
+
+## Install
+
+| System | Status |
+|---|---|
+| LogBeamOS (LogBeamOS apt repository) | ✅ Available |
+| Ubuntu 24.04 or later and other distributions with the same base, on amd64 (`.deb`) | ✅ Available |
+| Distributions with `.rpm` packages | 🛠️ In preparation |
+| Arch Linux (AUR) | 🛠️ In preparation |
+| Raspberry Pi and other arm64 systems | 🛠️ In preparation |
+| Windows | 🛠️ In preparation |
+
+### Ubuntu and other Linux systems
+
+- **Requirements:** a 64-bit system (`amd64`) with `.deb` packages, based on Ubuntu 24.04 or later. Tested on LogBeamOS and on a clean Ubuntu 24.04.
+- **Installation:** download the `.deb` from the [releases page](https://github.com/octaviofilipepereira/LogBeamLink/releases) and install it with `sudo apt install ./logbeamlink_X.Y.Z_amd64.deb`.
+- **Check the package:** `sha256sum logbeamlink_X.Y.Z_amd64.deb`. The result must match the SHA-256 published on the release page.
+- **Remove:** `sudo apt remove logbeamlink`. The settings stay in `~/.config/logbeamlink`, the history in `~/.local/share/logbeamlink` and the activity log in `~/.local/state/logbeamlink`.
+
+> ⚠️ The LogBeamOS apt repository is for LogBeamOS only: it carries packages of the system itself, which must not go onto other distributions. On other systems, install the `.deb` from the releases page.
+
+### On LogBeamOS
+
+The package is in the LogBeamOS apt repository:
+
+```
+sudo apt update && sudo apt install logbeamlink
+```
+
+## Getting started
+
+1. You need a callsign validated on the EchoLink® network, at [echolink.org](https://www.echolink.org).
+2. On first start, **Settings** opens. On the **Station** tab, enter your personal callsign (no -L or -R), your EchoLink password, your name and your location.
+3. On the **Internet connection** tab, choose **Direct** if UDP ports 5198 and 5199 are open on the router; otherwise, or with Starlink or mobile internet, choose **Automatic proxy**.
+4. Double-click a station in the list, or enter a node number and press **Connect**. To talk, use the **PTT** button or the Space bar.
+
+> 💡 The **Audio test** connects to *ECHOTEST*, which plays back what you said: use it to set the microphone before your first QSO.
+
+## Privacy
+
+- LogBeamLink connects only to the EchoLink® servers (directory and public proxy list), to the chosen proxy and to the stations. It sends no data to LogBeam or to third parties.
+- The EchoLink password is kept in `~/.config/logbeamlink/config.toml`, readable only by the user.
+- The activity log (`~/.local/state/logbeamlink/activity.log`) stays on the computer. If you attach it to a bug report, remove anything you don't want to make public.
+
+## Building
+
+<details>
+<summary>How to build LogBeamLink and its package</summary>
+
+<br>
+
+Requirements: a recent [Rust](https://rustup.rs) (tested with 1.97) and, on Ubuntu or a distribution with the same base:
+
+```
+sudo apt install build-essential pkg-config libgtk-4-dev libasound2-dev libgsm1-dev
+```
+
+Build and test:
+
+```
+cargo build --release
+cargo test --release
+```
+
+The end-to-end test connects the engine to a simulated station (`tests/peer.py`, in Python 3) on a private network, without administrator rights and without touching the computer's network:
+
+```
+sh tests/run-peer-test.sh
+```
+
+`.deb` package, with the version from `Cargo.toml` (`1.0.0-rc1` in `Cargo.toml` gives `1.0.0~rc1` in the package):
+
+```
+packaging/construir-deb.sh 1.0.0 dist
+```
+
+</details>
+
+## Credits
+
+- The network engine started from [echolink-tui](https://github.com/KI6UIT/echolink-tui), by KI6UIT, which follows the protocol as [SvxLink's echolib](https://github.com/sm0svx/svxlink/tree/master/src/echolib) implements it.
+- Country prefixes: [cty.dat](https://www.country-files.com), by Jim Reisert AD1C.
+- Map: [Natural Earth](https://www.naturalearthdata.com).
+- Noise reduction: [nnnoiseless](https://github.com/jneem/nnnoiseless), the Rust version of RNNoise.
+
+## Contributing and security
+
+- Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Security issues: report them privately, as described in [SECURITY.md](SECURITY.md).
+
+## Licence
+
+LogBeamLink is free software, released under the [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) or later. The full text is in the [LICENSE](LICENSE) file. The files that come from echolink-tui keep their original licence, GPL v2 or later, which allows the whole to be distributed under GPL v3. The details for each file are in [packaging/copyright](packaging/copyright).
+
+## Disclaimer
+
+- EchoLink® is a registered trademark of Synergenix Interactive, LLC. This project isn't affiliated with or endorsed by it.
+- LogBeamLink is provided without any warranty, under the terms of GPL v3 (sections 15 and 16). The author is not liable for any damage or loss arising from its use, whether of the official version or of a modified one.
+- Whoever modifies and distributes a version is solely responsible for it.
+- The only official versions are those published on this repository's [releases page](https://github.com/octaviofilipepereira/LogBeamLink/releases) and in the LogBeamOS apt repository (https://logbeam.org/apt).
+- The LogBeamLink name and icon identify the official version; modified versions must use a different name (GPL v3, section 7(e)).
+
+---
+
+<p align="center">© 2026 Octávio Filipe Pereira Gonçalves (CT7BFV) · <a href="https://logbeam.org">logbeam.org</a></p>

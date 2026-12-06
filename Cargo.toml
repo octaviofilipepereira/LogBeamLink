@@ -1,0 +1,35 @@
+[package]
+name = "logbeamlink"
+version = "1.0.0"
+edition = "2024"
+description = "Client for the EchoLink® network, for LogBeamOS and other Linux systems"
+license = "GPL-3.0-or-later"
+authors = ["Octávio Filipe Pereira Gonçalves CT7BFV <ct7bfv@gmail.com>", "KI6UIT (echolink-tui, the engine)"]
+homepage = "https://logbeam.org/"
+
+[lib]
+name = "echolink"
+path = "src/lib.rs"
+
+[features]
+default = ["gui"]
+gui = ["dep:gtk"]
+
+[[bin]]
+name = "logbeamlink"
+path = "src/bin/logbeamlink/main.rs"
+required-features = ["gui"]
+
+[profile.release]
+strip = true
+
+[dependencies]
+anyhow = "1.0.104"
+cpal = "0.15"
+dirs = "7.0.0"
+flate2 = "1.1.10"
+gtk = { version = "0.9", package = "gtk4", features = ["v4_12"], optional = true }
+md5 = "0.8.1"
+nnnoiseless = { version = "0.5", default-features = false }
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.1.8"

@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=LogBeamLink
+GenericName=EchoLink® client
+GenericName[pt]=Cliente EchoLink®
+GenericName[es]=Cliente EchoLink®
+GenericName[fr]=Client EchoLink®
+Comment=Client for the EchoLink® network
+Comment[pt]=Cliente para a rede EchoLink®
+Comment[es]=Cliente para la red EchoLink®
+Comment[fr]=Client pour le réseau EchoLink®
+Exec=logbeamlink
+Icon=logbeamlink
+Terminal=false
+Categories=HamRadio;
+Keywords=EchoLink;VoIP;radio;ham;repeater;conference;ptt;
+StartupNotify=true
