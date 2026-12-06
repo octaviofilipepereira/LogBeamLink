@@ -100,7 +100,7 @@ function Fecha($a) {
 $falhas = 0
 foreach ($lingua in @('pt', 'en', 'es', 'fr')) {
     $env:LANGUAGE = $lingua
-    foreach ($modo in @('', 'ligado', 'definicoes', 'acerca', 'mapa')) {
+    foreach ($modo in @('', 'ligado', 'definicoes', 'acerca', 'mapa', 'paises')) {
         $nome = if ($modo) { $modo } else { 'lista' }
         $arg = if ($modo) { "--demonstracao=$modo" } else { '--demonstracao' }
         $a = Abre $arg

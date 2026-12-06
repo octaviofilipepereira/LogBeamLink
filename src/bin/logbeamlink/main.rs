@@ -12,7 +12,8 @@
 //! `--demonstracao[=ligado|historico|definicoes|acerca|paises|mapa|agenda]` shows example stations with no sound or
 //! network.
 //! Windows (CT7BFV, 06/12/2026): no console window, the restart after the settings starts a new process, and the
-//! notifications are the system's own (a toast).
+//! notifications are the system's own (a toast). The letters one point bigger and the program's own flags font
+//! (letra.rs).
 
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
 
@@ -23,6 +24,8 @@ mod definicoes;
 mod demo;
 mod estilo;
 mod historico;
+#[cfg(windows)]
+mod letra;
 mod mapa;
 mod paises;
 mod paises_nomes;
@@ -1036,8 +1039,15 @@ fn acerca(pai: &gtk::ApplicationWindow) {
     g.attach(&ligacao("https://www.naturalearthdata.com/", "Natural Earth"), 1, 4, 1, 1);
     g.attach(&chave(t("s_noise")), 0, 5, 1, 1);
     g.attach(&ligacao("https://github.com/jneem/nnnoiseless", "nnnoiseless · RNNoise"), 1, 5, 1, 1);
-    g.attach(&chave(t("ab_license")), 0, 6, 1, 1);
-    g.attach(&ligacao("https://www.gnu.org/licenses/gpl-3.0.html", "GPL v3"), 1, 6, 1, 1);
+    // Windows: the flags of the program's own font (Twemoji, CC-BY 4.0: the credit and the licence)
+    #[cfg(windows)]
+    {
+        g.attach(&chave(t("ab_flags")), 0, 6, 1, 1);
+        g.attach(&ligacao("https://creativecommons.org/licenses/by/4.0/", "Twemoji · CC-BY 4.0"), 1, 6, 1, 1);
+    }
+    let linha = if cfg!(windows) { 7 } else { 6 };
+    g.attach(&chave(t("ab_license")), 0, linha, 1, 1);
+    g.attach(&ligacao("https://www.gnu.org/licenses/gpl-3.0.html", "GPL v3"), 1, linha, 1, 1);
     c.append(&g);
     let marca = gtk::Label::new(Some(t("ab_mark")));
     marca.set_wrap(true);
@@ -1186,6 +1196,8 @@ fn cabecalho_nav(texto: &str) -> gtk::ListBoxRow {
 
 /// Builds the window and starts the station (or asks for the settings first).
 fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<bool>>) {
+    #[cfg(windows)]
+    letra::prepara();
     estilo::aplica();
     let estado = Rc::new(RefCell::new(Estado {
         sessao: None,

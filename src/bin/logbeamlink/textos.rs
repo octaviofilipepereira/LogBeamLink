@@ -213,6 +213,7 @@ const TEXTOS: &[(&str, [&str; 4])] = &[
     ("ab_desc", ["Cliente para a rede EchoLink®, para o LogBeamOS e outros sistemas, Linux e Windows.", "Client for the EchoLink® network, for LogBeamOS and other systems, Linux and Windows.", "Cliente para la red EchoLink®, para LogBeamOS y otros sistemas, Linux y Windows.", "Client pour le réseau EchoLink®, pour LogBeamOS et d’autres systèmes, Linux et Windows."]),
     ("ab_dev", ["Desenvolvido por", "Developed by", "Desarrollado por", "Développé par"]),
     ("ab_countries", ["Prefixos dos países", "Country prefixes", "Prefijos de los países", "Préfixes des pays"]),
+    ("ab_flags", ["Bandeiras", "Flags", "Banderas", "Drapeaux"]),
     ("ab_license", ["Licença", "Licence", "Licencia", "Licence"]),
     ("ab_mark", [
         "EchoLink® é uma marca registada da Synergenix Interactive, LLC. Este projecto não tem ligação à Synergenix nem é aprovado por ela.",

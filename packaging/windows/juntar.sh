@@ -5,9 +5,9 @@
 # LogBeamLink for Windows: the program folder, with GTK from MSYS2 (UCRT64), as the installer puts it on the PC:
 #   bin\      logbeamlink.exe and every DLL it needs (as ldd finds them in the MSYS2 prefix)
 #   lib\      the image loaders of gdk-pixbuf (PNG, SVG) and their cache
-#   share\    the GTK settings schemas, the icons (Adwaita, hicolor and LogBeamLink's) and the GTK/GLib texts in
-#             Portuguese, Spanish and French (English is built in)
-#   licences  GPL v3, the copyright file and the cty.dat licence
+#   share\    the GTK settings schemas, the icons (Adwaita, hicolor and LogBeamLink's), the GTK/GLib texts in
+#             Portuguese, Spanish and French (English is built in) and the flags font (fonts\, see letra.rs)
+#   licences  GPL v3, the copyright file, the cty.dat licence and the flags font licence (Twemoji, CC-BY 4.0)
 # Usage (MSYS2 UCRT64 shell, from the repository, after cargo build --release): packaging/windows/juntar.sh OUT_DIR
 set -euo pipefail
 SAI=${1:?pasta de saída em falta}
@@ -52,11 +52,16 @@ for l in pt es fr; do
     done
 done
 
+# The flags font: Windows has no flag emoji (packaging/windows/bandeiras.py made it; letra.rs loads it)
+mkdir -p "$SAI/share/fonts"
+cp "$R/packaging/windows/LogBeamLinkFlags.ttf" "$SAI/share/fonts/"
+
 # Licences
 mkdir -p "$SAI/licencas"
 cp "$R/LICENSE" "$SAI/licencas/LICENSE.txt"
 cp "$R/packaging/copyright" "$SAI/licencas/copyright.txt"
 cp "$R/data/cty.dat.LICENSE" "$SAI/licencas/cty.dat.LICENSE.txt"
+cp "$R/packaging/windows/LogBeamLinkFlags.LICENCE.txt" "$SAI/licencas/"
 
 echo "loaders.cache (primeiras entradas):"
 grep -m 3 '\.dll' "$SAI/$PB/loaders.cache" || true

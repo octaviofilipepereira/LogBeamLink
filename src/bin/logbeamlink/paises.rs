@@ -3,7 +3,8 @@
 // Licença GPL v3 (https://www.gnu.org/licenses/gpl-3.0.pt-br.html | https://www.gnu.org/licenses/gpl-3.0.html.en)
 //! The country of a callsign and its flag. The prefixes come from cty.dat (Country Files by Jim Reisert AD1C, MIT
 //! licence, data/cty.dat, read into the program): exact callsigns first, then the longest prefix. The entity is
-//! turned into an ISO 3166 code by paises_tabela.rs, and the code into a flag emoji.
+//! turned into an ISO 3166 code by paises_tabela.rs, and the code into a flag emoji (on Windows, into a character
+//! of the program's flags font: see letra.rs).
 
 use crate::paises_tabela::ENTIDADES;
 use std::collections::HashMap;
@@ -145,8 +146,44 @@ pub fn todos() -> Vec<(&'static str, &'static Entidade)> {
 /// The continents, in the order they are shown.
 pub const CONTINENTES: [&str; 6] = ["EU", "AF", "AS", "NA", "SA", "OC"];
 
-/// The flag emoji of an ISO code (two letters, or GB-ENG/GB-SCT/GB-WLS).
+/// On Windows, set by letra.rs once the program's flags font is loaded.
+#[cfg(windows)]
+pub static BANDEIRAS_PROPRIAS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The flag of an ISO code (two letters, or GB-ENG/GB-SCT/GB-WLS): the emoji, or on Windows, where there are no
+/// flag emoji, the character of the program's flags font (when it is loaded and has that flag).
 pub fn bandeira(codigo: &str) -> String {
+    #[cfg(windows)]
+    if BANDEIRAS_PROPRIAS.load(std::sync::atomic::Ordering::Relaxed) {
+        if let Some(c) = bandeira_propria(codigo) {
+            return c.to_string();
+        }
+    }
+    emoji(codigo)
+}
+
+/// The character of a flag in the flags font of Windows (packaging/windows/bandeiras.py makes the same ones):
+/// U+F0000 + 26 × first letter + second letter (A = 0), and U+F02A4 to U+F02A6 for England, Scotland and Wales.
+/// Private characters: Pango does not take them for emoji, so the font is found through the window's family list.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+pub fn bandeira_propria(codigo: &str) -> Option<char> {
+    let n = match codigo {
+        "GB-ENG" => 676,
+        "GB-SCT" => 677,
+        "GB-WLS" => 678,
+        _ => {
+            let b = codigo.as_bytes();
+            if b.len() != 2 || !b.iter().all(u8::is_ascii_uppercase) {
+                return None;
+            }
+            (b[0] - b'A') as u32 * 26 + (b[1] - b'A') as u32
+        }
+    };
+    char::from_u32(0xF0000 + n)
+}
+
+/// The flag emoji of an ISO code.
+fn emoji(codigo: &str) -> String {
     if let Some(sub) = codigo.strip_prefix("GB-") {
         // black flag + tag letters "gb" + subdivision + cancel tag
         let mut s = String::from('\u{1F3F4}');
@@ -219,5 +256,53 @@ mod tests {
         assert_eq!(bandeira_de("*ECHOTEST*"), "🌐");
         assert_eq!(nome("PT"), Some("Portugal"));
         assert!(nome("GB-SCT").is_some());
+    }
+
+    #[test]
+    fn private_flag_characters() {
+        assert_eq!(bandeira_propria("AA"), Some('\u{F0000}'));
+        assert_eq!(bandeira_propria("PT"), Some('\u{F0199}'));
+        assert_eq!(bandeira_propria("ZZ"), Some('\u{F02A3}'));
+        assert_eq!(bandeira_propria("GB-WLS"), Some('\u{F02A6}'));
+        assert_eq!(bandeira_propria(""), None);
+        assert_eq!(bandeira_propria("pt"), None);
+        assert_eq!(bandeira_propria("GB-NIR"), None);
+    }
+
+    /// The (first, last, glyph) groups of the format 12 cmap subtables of a TrueType font.
+    fn grupos_cmap(ttf: &[u8]) -> Vec<(u32, u32, u32)> {
+        let u16_ = |o: usize| u16::from_be_bytes([ttf[o], ttf[o + 1]]) as usize;
+        let u32_ = |o: usize| u32::from_be_bytes([ttf[o], ttf[o + 1], ttf[o + 2], ttf[o + 3]]);
+        let cmap = (0..u16_(4)).map(|i| 12 + 16 * i).find(|&r| &ttf[r..r + 4] == b"cmap").map(|r| u32_(r + 8) as usize);
+        let cmap = cmap.expect("no cmap");
+        let mut grupos = Vec::new();
+        for i in 0..u16_(cmap + 2) {
+            let sub = cmap + u32_(cmap + 4 + 8 * i + 4) as usize;
+            if u16_(sub) == 12 {
+                for g in 0..u32_(sub + 12) as usize {
+                    let o = sub + 16 + 12 * g;
+                    grupos.push((u32_(o), u32_(o + 4), u32_(o + 8)));
+                }
+            }
+        }
+        grupos
+    }
+
+    /// The flags font of Windows has the flag of every country of the table, on the character bandeira_propria
+    /// gives.
+    #[test]
+    fn windows_flags_font_has_every_country() {
+        let grupos = grupos_cmap(include_bytes!("../../../packaging/windows/LogBeamLinkFlags.ttf"));
+        assert!(!grupos.is_empty());
+        let tem = |c: char| grupos.iter().any(|&(a, b, g)| (a..=b).contains(&(c as u32)) && g + (c as u32 - a) != 0);
+        let mut n = 0;
+        for (_, codigo) in crate::paises_tabela::ENTIDADES.iter().filter(|(_, c)| !c.is_empty()) {
+            let c = bandeira_propria(codigo).unwrap_or_else(|| panic!("{codigo}"));
+            assert!(tem(c), "{codigo}: U+{:X} not in the font", c as u32);
+            n += 1;
+        }
+        assert!(n > 300, "{n}");
+        assert!(tem(bandeira_propria("GB-SCT").unwrap()) && tem(bandeira_propria("GB-WLS").unwrap()));
+        assert!(!tem('\u{F02A7}'));
     }
 }

@@ -9,7 +9,8 @@
 #   3. a notification: the program's own PowerShell script (read from main.rs, as it is built in), with its title
 #      and text in environment variables, shows the toast; the screen is taken while it is up;
 #   4. the activity log, in %LOCALAPPDATA%\logbeamlink (the local time of its lines is a test of src/hora.rs,
-#      run by the workflow with the time zone of Paris).
+#      run by the workflow with the time zone of Paris), with the line of letra.rs: the flags font loaded from the
+#      program folder and put after the system's font, one point bigger.
 # Usage: ensaia.ps1 -Programa <installed logbeamlink.exe> -Codigo src\bin\logbeamlink\main.rs -Saida fotos-ensaios
 param(
     [Parameter(Mandatory = $true)][string]$Programa,
@@ -196,6 +197,10 @@ Remove-Item Env:LOGBEAMLINK_TITULO, Env:LOGBEAMLINK_CORPO, Env:LOGBEAMLINK_AUMID
 $registo = Join-Path $env:LOCALAPPDATA 'logbeamlink\activity.log'
 if (Test-Path $registo) {
     Write-Host "registo: $registo ($((Get-Item $registo).Length) bytes)"
+    $linhas = Get-Content -LiteralPath $registo -Encoding UTF8
+    $linhas | Where-Object { $_ -match 'letters: |flags font' } | ForEach-Object { Write-Host "  $_" }
+    if ($linhas -match 'flags font not loaded') { Write-Host 'TIPO DE LETRA DAS BANDEIRAS NÃO CARREGADO'; $falhas++ }
+    elseif (-not ($linhas -match 'letters: .* -> .*,LogBeamLink Flags \d+')) { Write-Host 'SEM A LINHA DA LETRA'; $falhas++ }
 } else { Write-Host "SEM REGISTO: $registo"; $falhas++ }
 
 Write-Host "falhas: $falhas"
