@@ -872,6 +872,42 @@ fn conta_nav(j: &Janela, s: &Session, vista: &Vista, historico: &[Contacto]) {
     }
 }
 
+/// The click of the star and of the bell of a station: it only counts as a single click, once the system's
+/// double-click time has gone by with no second press. A double click on the row connects to the station and leaves
+/// the favourite and the alarm as they were (CT7BFV, 06/12/2026: before, each of its two clicks turned them over).
+/// `quem` gives the station at the click; `acao` runs with it after the wait.
+fn clique_simples(w: &impl IsA<gtk::Widget>, quem: impl Fn() -> Option<String> + 'static, acao: impl Fn(&str) + 'static) {
+    let clique = gtk::GestureClick::new();
+    let pendente: Rc<RefCell<Option<glib::SourceId>>> = Rc::default();
+    {
+        let pendente = pendente.clone();
+        clique.connect_pressed(move |_, n, _, _| {
+            if n > 1
+                && let Some(id) = pendente.borrow_mut().take()
+            {
+                id.remove();
+            }
+        });
+    }
+    let acao = Rc::new(acao);
+    clique.connect_released(move |_, n, _, _| {
+        if n != 1 {
+            return;
+        }
+        let Some(call) = quem() else { return };
+        let espera = gtk::Settings::default().map(|s| s.gtk_double_click_time()).unwrap_or(400).clamp(100, 2000);
+        let (acao, p) = (acao.clone(), pendente.clone());
+        let id = glib::timeout_add_local_once(Duration::from_millis(espera as u64), move || {
+            p.borrow_mut().take();
+            acao(&call);
+        });
+        if let Some(antes) = pendente.borrow_mut().replace(id) {
+            antes.remove();
+        }
+    });
+    w.add_controller(clique);
+}
+
 fn alterna_favorito(estado: &Rc<RefCell<Estado>>, vista: &Rc<RefCell<Vista>>, j: &Janela, call: &str) {
     let e = &mut *estado.borrow_mut();
     let Some(s) = e.sessao.as_mut() else { return };
@@ -1610,16 +1646,13 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
                 let item = item.downcast_ref::<gtk::ListItem>().unwrap();
                 let img = gtk::Image::from_icon_name("non-starred-symbolic");
                 img.set_tooltip_text(Some(t("t_fav")));
-                let clique = gtk::GestureClick::new();
                 let li = item.downgrade();
                 let (estado, vista, j) = (estado.clone(), vista.clone(), j.clone());
-                clique.connect_released(move |_, _, _, _| {
-                    let call = li.upgrade().and_then(|li| li.item()).and_then(|o| objecto::<Station>(&o)).map(|s| s.callsign);
-                    if let Some(call) = call {
-                        alterna_favorito(&estado, &vista, &j, &call);
-                    }
-                });
-                img.add_controller(clique);
+                clique_simples(
+                    &img,
+                    move || li.upgrade().and_then(|li| li.item()).and_then(|o| objecto::<Station>(&o)).map(|s| s.callsign),
+                    move |call| alterna_favorito(&estado, &vista, &j, call),
+                );
                 item.set_child(Some(&img));
             });
         }
@@ -1651,16 +1684,13 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
                 // a bell (an alarm clock where the theme has no bell)
                 let img = gtk::Image::from_gicon(&gio::ThemedIcon::from_names(&["preferences-system-notifications-symbolic", "alarm-symbolic"]));
                 img.set_tooltip_text(Some(t("t_alarm")));
-                let clique = gtk::GestureClick::new();
                 let li = item.downgrade();
                 let (estado, vista, j) = (estado.clone(), vista.clone(), j.clone());
-                clique.connect_released(move |_, _, _, _| {
-                    let call = li.upgrade().and_then(|li| li.item()).and_then(|o| objecto::<Station>(&o)).map(|s| s.callsign);
-                    if let Some(call) = call {
-                        alterna_alarme(&estado, &vista, &j, &call);
-                    }
-                });
-                img.add_controller(clique);
+                clique_simples(
+                    &img,
+                    move || li.upgrade().and_then(|li| li.item()).and_then(|o| objecto::<Station>(&o)).map(|s| s.callsign),
+                    move |call| alterna_alarme(&estado, &vista, &j, call),
+                );
                 item.set_child(Some(&img));
             });
         }

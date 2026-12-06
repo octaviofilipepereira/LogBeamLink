@@ -10,7 +10,9 @@
 #      and text in environment variables, shows the toast; the screen is taken while it is up;
 #   4. the activity log, in %LOCALAPPDATA%\logbeamlink (the local time of its lines is a test of src/hora.rs,
 #      run by the workflow with the time zone of Paris), with the line of letra.rs: the flags font loaded from the
-#      program folder and put after the system's font, one point bigger.
+#      program folder and put after the system's font, one point bigger;
+#   5. the star and the bell of the station list: a double click leaves them as they were, a single click turns
+#      them over.
 # Usage: ensaia.ps1 -Programa <installed logbeamlink.exe> -Codigo src\bin\logbeamlink\main.rs -Saida fotos-ensaios
 param(
     [Parameter(Mandatory = $true)][string]$Programa,
@@ -202,6 +204,134 @@ if (Test-Path $registo) {
     if ($linhas -match 'flags font not loaded') { Write-Host 'TIPO DE LETRA DAS BANDEIRAS NÃO CARREGADO'; $falhas++ }
     elseif (-not ($linhas -match 'letters: .* -> .*,LogBeamLink Flags \d+')) { Write-Host 'SEM A LINHA DA LETRA'; $falhas++ }
 } else { Write-Host "SEM REGISTO: $registo"; $falhas++ }
+
+# 5. The star and the bell of the station list: a double click connects and leaves them as they were; a single
+# click turns them over, after the double-click time (main.rs, clique_simples). The lit ones are in the theme's blue:
+# the star column is the leftmost column of small blue things in the list, the bell column 34 px to its right. The
+# pointer goes away before each picture, so that no tooltip covers a star.
+Add-Type @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+public static class LblEstrela {
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
+    public static void Clique(int x, int y, int vezes) {
+        SetCursorPos(x, y);
+        System.Threading.Thread.Sleep(300);
+        for (int i = 0; i < vezes; i++) {
+            mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
+            mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+            System.Threading.Thread.Sleep(120);
+        }
+    }
+    // BGRA pixels of LockBits: the centres of the small blue things, "x,y"
+    public static List<string> Azuis(byte[] px, int larg, int alt, int passo) {
+        var azul = new bool[larg * alt];
+        for (int y = 0; y < alt; y++) for (int x = 0; x < larg; x++) {
+            int o = y * passo + 4 * x; int b = px[o], g = px[o + 1], r = px[o + 2];
+            azul[y * larg + x] = b > 170 && r < 120 && b - r > 90 && g > 90 && g < 200;
+        }
+        var visto = new bool[larg * alt];
+        var res = new List<string>();
+        var pilha = new Stack<int>();
+        for (int i = 0; i < larg * alt; i++) {
+            if (!azul[i] || visto[i]) continue;
+            int x0 = larg, x1 = -1, y0 = alt, y1 = -1, n = 0;
+            visto[i] = true; pilha.Push(i);
+            while (pilha.Count > 0) {
+                int k = pilha.Pop(); int x = k % larg, y = k / larg; n++;
+                if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+                int[] viz = { x > 0 ? k - 1 : -1, x < larg - 1 ? k + 1 : -1, k - larg, k + larg };
+                foreach (int v in viz) {
+                    if (v < 0 || v >= larg * alt || !azul[v] || visto[v]) continue;
+                    visto[v] = true; pilha.Push(v);
+                }
+            }
+            int w = x1 - x0 + 1, h = y1 - y0 + 1;
+            if (w >= 8 && w <= 26 && h >= 8 && h <= 26 && n >= 20) res.Add(((x0 + x1) / 2) + "," + ((y0 + y1) / 2));
+        }
+        return res;
+    }
+}
+"@
+function Azuis-Janela($r) {
+    # from 12 % of the width (the navigation and its icons are on the left) to the middle, below the display
+    $x0 = $r.Esq + [int](($r.Dir - $r.Esq) * 0.12); $y0 = $r.Cima + [int](($r.Baixo - $r.Cima) * 0.2)
+    $larg = $r.Esq + [int](($r.Dir - $r.Esq) / 2) - $x0; $alt = $r.Baixo - $y0
+    $bmp = New-Object System.Drawing.Bitmap $larg, $alt, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($x0, $y0, 0, 0, $bmp.Size)
+    $g.Dispose()
+    $d = $bmp.LockBits((New-Object System.Drawing.Rectangle 0, 0, $larg, $alt), 'ReadOnly', 'Format32bppArgb')
+    $bytes = New-Object byte[] ($d.Stride * $alt)
+    [System.Runtime.InteropServices.Marshal]::Copy($d.Scan0, $bytes, 0, $bytes.Length)
+    $passo = $d.Stride
+    $bmp.UnlockBits($d)
+    $bmp.Dispose()
+    foreach ($c in [LblEstrela]::Azuis($bytes, $larg, $alt, $passo)) {
+        $xy = $c -split ','
+        [pscustomobject]@{ X = $x0 + [int]$xy[0]; Y = $y0 + [int]$xy[1] }
+    }
+}
+function Conta-Coluna($lista, $x) { @($lista | Where-Object { [math]::Abs($_.X - $x) -le 6 }).Count }
+$env:LANGUAGE = 'pt'
+$p = Start-Process -FilePath $Programa -ArgumentList '--demonstracao' -PassThru
+$h = [IntPtr]::Zero
+for ($i = 0; $i -lt 60 -and $h -eq [IntPtr]::Zero; $i++) {
+    Start-Sleep -Milliseconds 500
+    if ($p.HasExited) { break }
+    $h = [LblEnsaio]::Janela($p.Id, 'LogBeamLink')
+}
+if ($h -eq [IntPtr]::Zero) { Write-Host 'SEM JANELA: estrela e sino'; $falhas++ } else {
+    [void][LblEstrela]::ShowWindow($h, 3)
+    Start-Sleep -Seconds 3
+    [void][LblEnsaio]::SetForegroundWindow($h)
+    Start-Sleep -Milliseconds 500
+    $r = New-Object LblEnsaio+Rect
+    [void][LblEnsaio]::GetWindowRect($h, [ref]$r)
+    $longe = @(($r.Dir - 60), ($r.Baixo - 60))
+    $a0 = @(Azuis-Janela $r)
+    $sx = ($a0 | Measure-Object X -Minimum).Minimum
+    $sy = ($a0 | Where-Object { [math]::Abs($_.X - $sx) -le 6 } | Measure-Object Y -Minimum).Minimum
+    # the columns have fixed widths in main.rs: star 36 px, bell 32 px
+    $bx = $sx + 34
+    Foto-Ecra (Join-Path $Saida 'estrela-0-inicio.png')
+    if (-not $sx) {
+        Write-Host "SEM ESTRELAS ACESAS (azuis: $(($a0 | ForEach-Object { "$($_.X),$($_.Y)" }) -join ' '))"; $falhas++
+    } else {
+        $e0 = Conta-Coluna $a0 $sx
+        Write-Host "estrela da primeira linha em $sx,$sy; sinos em x=$bx; estrelas acesas $e0, sinos acesos $(Conta-Coluna $a0 $bx)"
+        $passos = @(
+            @{ Nome = 'duplo clique na estrela'; X = $sx; Vezes = 2; Foto = 'estrela-1-duplo' },
+            @{ Nome = 'um clique na estrela'; X = $sx; Vezes = 1; Foto = 'estrela-2-clique' },
+            @{ Nome = 'duplo clique no sino'; X = $bx; Vezes = 2; Foto = 'estrela-3-sino-duplo' },
+            @{ Nome = 'um clique no sino'; X = $bx; Vezes = 1; Foto = 'estrela-4-sino-clique' }
+        )
+        $antes = $a0
+        foreach ($s in $passos) {
+            $n0 = Conta-Coluna $antes $s.X
+            [LblEstrela]::Clique($s.X, $sy, $s.Vezes)
+            # the selection to a row further down (a lit star may not show on a selected row), the pointer away
+            Start-Sleep -Milliseconds 800
+            [LblEstrela]::Clique($sx + 400, $sy + 33 * 8, 1)
+            [void][LblEstrela]::SetCursorPos($longe[0], $longe[1])
+            Start-Sleep -Milliseconds 1200
+            $depois = @(Azuis-Janela $r)
+            Foto-Ecra (Join-Path $Saida "$($s.Foto).png")
+            $n1 = Conta-Coluna $depois $s.X
+            $certo = if ($s.Vezes -eq 2) { $n1 -eq $n0 } else { [math]::Abs($n1 - $n0) -eq 1 }
+            Write-Host "$($s.Nome): acesas $n0 -> $n1 $(if ($certo) { 'certo' } else { 'ERRADO' })"
+            if (-not $certo) { $falhas++ }
+            $antes = $depois
+        }
+    }
+    [void]$p.CloseMainWindow()
+    Start-Sleep -Milliseconds 1500
+    if (-not $p.HasExited) { $p.Kill() }
+}
+Remove-Item Env:LANGUAGE -ErrorAction SilentlyContinue
 
 Write-Host "falhas: $falhas"
 if ($falhas -gt 0) { exit 1 }
