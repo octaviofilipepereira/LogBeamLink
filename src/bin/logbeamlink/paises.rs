@@ -269,12 +269,38 @@ mod tests {
         assert_eq!(bandeira_propria("GB-NIR"), None);
     }
 
+    const FONTE_BANDEIRAS: &[u8] = include_bytes!("../../../packaging/windows/LogBeamLinkFlags.ttf");
+
+    fn u16_(ttf: &[u8], o: usize) -> usize {
+        u16::from_be_bytes([ttf[o], ttf[o + 1]]) as usize
+    }
+
+    fn u32_(ttf: &[u8], o: usize) -> u32 {
+        u32::from_be_bytes([ttf[o], ttf[o + 1], ttf[o + 2], ttf[o + 3]])
+    }
+
+    /// Where a table of a TrueType font starts.
+    fn tabela(ttf: &[u8], etiqueta: &[u8; 4]) -> usize {
+        let r = (0..u16_(ttf, 4)).map(|i| 12 + 16 * i).find(|&r| &ttf[r..r + 4] == etiqueta);
+        u32_(ttf, r.unwrap_or_else(|| panic!("no {}", String::from_utf8_lossy(etiqueta))) + 8) as usize
+    }
+
+    /// The size of the outline of a glyph in glyf (0: an empty glyph, which Windows draws blank even with colours).
+    fn tamanho_contorno(ttf: &[u8], glifo: u32) -> u32 {
+        let (head, loca) = (tabela(ttf, b"head"), tabela(ttf, b"loca"));
+        let g = glifo as usize;
+        if u16_(ttf, head + 50) == 0 {
+            2 * (u16_(ttf, loca + 2 * g + 2) - u16_(ttf, loca + 2 * g)) as u32
+        } else {
+            u32_(ttf, loca + 4 * g + 4) - u32_(ttf, loca + 4 * g)
+        }
+    }
+
     /// The (first, last, glyph) groups of the format 12 cmap subtables of a TrueType font.
     fn grupos_cmap(ttf: &[u8]) -> Vec<(u32, u32, u32)> {
-        let u16_ = |o: usize| u16::from_be_bytes([ttf[o], ttf[o + 1]]) as usize;
-        let u32_ = |o: usize| u32::from_be_bytes([ttf[o], ttf[o + 1], ttf[o + 2], ttf[o + 3]]);
-        let cmap = (0..u16_(4)).map(|i| 12 + 16 * i).find(|&r| &ttf[r..r + 4] == b"cmap").map(|r| u32_(r + 8) as usize);
-        let cmap = cmap.expect("no cmap");
+        let u16_ = |o: usize| u16_(ttf, o);
+        let u32_ = |o: usize| u32_(ttf, o);
+        let cmap = tabela(ttf, b"cmap");
         let mut grupos = Vec::new();
         for i in 0..u16_(cmap + 2) {
             let sub = cmap + u32_(cmap + 4 + 8 * i + 4) as usize;
@@ -289,16 +315,22 @@ mod tests {
     }
 
     /// The flags font of Windows has the flag of every country of the table, on the character bandeira_propria
-    /// gives.
+    /// gives, and each flag has an outline (06/12/2026: with the empty outlines of the original font Windows drew
+    /// nothing).
     #[test]
     fn windows_flags_font_has_every_country() {
-        let grupos = grupos_cmap(include_bytes!("../../../packaging/windows/LogBeamLinkFlags.ttf"));
+        let grupos = grupos_cmap(FONTE_BANDEIRAS);
         assert!(!grupos.is_empty());
-        let tem = |c: char| grupos.iter().any(|&(a, b, g)| (a..=b).contains(&(c as u32)) && g + (c as u32 - a) != 0);
+        let glifo = |c: char| {
+            let c = c as u32;
+            grupos.iter().find(|&&(a, b, _)| (a..=b).contains(&c)).map(|&(a, _, g)| g + (c - a)).filter(|&g| g != 0)
+        };
+        let tem = |c: char| glifo(c).is_some();
         let mut n = 0;
         for (_, codigo) in crate::paises_tabela::ENTIDADES.iter().filter(|(_, c)| !c.is_empty()) {
             let c = bandeira_propria(codigo).unwrap_or_else(|| panic!("{codigo}"));
-            assert!(tem(c), "{codigo}: U+{:X} not in the font", c as u32);
+            let g = glifo(c).unwrap_or_else(|| panic!("{codigo}: U+{:X} not in the font", c as u32));
+            assert!(tamanho_contorno(FONTE_BANDEIRAS, g) > 0, "{codigo}: the flag (glyph {g}) has no outline");
             n += 1;
         }
         assert!(n > 300, "{n}");

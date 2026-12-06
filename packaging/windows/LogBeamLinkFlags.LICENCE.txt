@@ -11,7 +11,8 @@ The font is "Twemoji Country Flags" of country-flag-emoji-polyfill 0.1.10, Copyr
 (below): https://github.com/talkjs/country-flag-emoji-polyfill
 
 Changes made for LogBeamLink (packaging/windows/bandeiras.py in the source code): converted from WOFF2 to TrueType;
-each flag also put on a character of the Supplementary Private Use Area-A (U+F0000 to U+F02A6); the family renamed
+each flag also put on a character of the Supplementary Private Use Area-A (U+F0000 to U+F02A6); each colour glyph
+given an outline made of its own layers (Windows needs it to know the size of the flag); the family renamed
 "LogBeamLink Flags" and this notice put into the name table. The drawings of the flags are not changed.
 
 ---
