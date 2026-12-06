@@ -10,6 +10,7 @@
 //! type (1 byte), IPv4 address (4 bytes, network order), length (4 bytes,
 //! little-endian), data.
 
+use crate::directory::{Next, Talk};
 use anyhow::{Context, Result, bail};
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpStream, ToSocketAddrs};
@@ -195,7 +196,9 @@ impl Proxy {
     /// Open a TCP connection from the proxy to `server` (port 5200), send
     /// `request`, and collect the reply until `done` says it's complete or
     /// the server closes.
-    pub fn tcp_exchange(&self, server: Ipv4Addr, request: &[u8], done: &dyn Fn(&[u8]) -> bool) -> Result<Vec<u8>> {
+    /// LogBeamLink 1.2.0: a conversation, as `directory::converse` (the login takes two steps); also where in the
+    /// reply our last message went out (`None`: only the request).
+    pub fn tcp_exchange(&self, server: Ipv4Addr, request: &[u8], talk: Talk) -> Result<(Vec<u8>, Option<usize>)> {
         let rx = self.0.tcp_lock.lock().unwrap();
         while rx.try_recv().is_ok() {} // leftovers from an earlier exchange
         self.send(&block(TCP_OPEN, server, &[]))?;
@@ -211,12 +214,18 @@ impl Proxy {
         }
         self.send(&block(TCP_DATA, Ipv4Addr::UNSPECIFIED, request))?;
         let mut reply = Vec::new();
+        let mut sent_at = None;
         let closed = loop {
             match next(&rx) {
                 Ok(Tcp::Data(d)) => {
                     reply.extend_from_slice(&d);
-                    if done(&reply) {
-                        break false;
+                    match talk(&reply, sent_at) {
+                        Next::More => {}
+                        Next::Done => break false,
+                        Next::Send(b) => {
+                            self.send(&block(TCP_DATA, Ipv4Addr::UNSPECIFIED, &b))?;
+                            sent_at = Some(reply.len());
+                        }
                     }
                 }
                 Ok(Tcp::Close) => break true,
@@ -235,7 +244,7 @@ impl Proxy {
         {
             bail!("proxy {}: {why}", self.0.name);
         }
-        Ok(reply)
+        Ok((reply, sent_at))
     }
 }
 
@@ -376,11 +385,11 @@ mod live {
             SocketAddr::V4(v) => Some(*v.ip()),
             _ => None,
         });
-        let reply = p.tcp_exchange(server.unwrap(), b"F\r", &|_| false).unwrap();
+        let (reply, _) = p.tcp_exchange(server.unwrap(), b"F\r", &|_, _| Next::More).unwrap();
         println!("directory reply through proxy: {} bytes, starts {:?}", reply.len(), &reply[..reply.len().min(12)]);
         assert!(reply.len() > 50);
         // A second exchange on the same proxy must also work.
-        let again = p.tcp_exchange(server.unwrap(), b"F\r", &|_| false).unwrap();
+        let (again, _) = p.tcp_exchange(server.unwrap(), b"F\r", &|_, _| Next::More).unwrap();
         println!("second exchange: {} bytes", again.len());
         assert!(again.len() > 50);
         assert!(p.dead().is_none());

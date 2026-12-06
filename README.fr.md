@@ -43,7 +43,7 @@ LogBeamLink relie l'ordinateur au réseau EchoLink® avec le micro et le haut-pa
 | Pour émettre | Maintenir le bouton PTT ou la barre d'espace ; appuyer une fois pour commencer et une autre pour finir ; ou VOX. Chaque émission est limitée à 3 minutes |
 | Sur la station | Qui est connecté à la station ou à la conférence ; un clic cherche l'indicatif dans la liste |
 | Messages | Messages texte avec la station connectée |
-| Son | Réduction du bruit (RNNoise) en réception et sur le micro, le même volume pour les stations fortes et faibles, et graves et aigus du micro de −12 à +12 dB |
+| Son | Réduction du bruit (RNNoise) en réception, sans couper la voix des stations bruyantes, et sur le micro, le même volume pour les stations fortes et faibles, et graves et aigus du micro de −12 à +12 dB |
 | Enregistrement | Le QSO enregistré dans un fichier WAV, dans le dossier Musique/LogBeamLink |
 | Test audio | Se connecte à *ECHOTEST* (nœud 9999), qui renvoie ce que l'on a dit |
 
@@ -123,7 +123,7 @@ sudo apt update && sudo apt install logbeamlink
 ## Confidentialité
 
 - LogBeamLink se connecte uniquement aux serveurs EchoLink® (annuaire et liste publique des proxys), au proxy choisi et aux stations. Il n'envoie aucune donnée à LogBeam ni à des tiers.
-- Le mot de passe EchoLink est conservé dans `~/.config/logbeamlink/config.toml` (sous Windows, dans `%APPDATA%\logbeamlink\config.toml`), lisible uniquement par l'utilisateur.
+- Le mot de passe EchoLink est conservé dans `~/.config/logbeamlink/config.toml` (sous Windows, dans `%APPDATA%\logbeamlink\config.toml`), lisible uniquement par l'utilisateur. Il part chiffré vers l'annuaire (RSA, comme dans le programme officiel), jamais en clair.
 - Le journal d'activité (`~/.local/state/logbeamlink/activity.log` ; sous Windows, `%LOCALAPPDATA%\logbeamlink\activity.log`) reste sur l'ordinateur. Si vous le joignez à un rapport d'anomalie, retirez-en ce que vous ne voulez pas rendre public.
 
 ## Compiler
@@ -155,7 +155,7 @@ sh tests/run-peer-test.sh
 Paquet `.deb`, avec la version de `Cargo.toml` (`1.0.0-rc1` dans `Cargo.toml` donne `1.0.0~rc1` dans le paquet) :
 
 ```
-packaging/construir-deb.sh 1.1.0 dist
+packaging/construir-deb.sh 1.2.0 dist
 ```
 
 Version Windows : elle se compile dans [MSYS2](https://www.msys2.org) (UCRT64). Les étapes, du programme à l'installateur, se trouvent dans [.github/workflows/windows.yml](.github/workflows/windows.yml) et dans [packaging/windows](packaging/windows).

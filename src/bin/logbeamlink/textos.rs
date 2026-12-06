@@ -144,10 +144,10 @@ const TEXTOS: &[(&str, [&str; 4])] = &[
         "L’annuaire a refusé la connexion ({detail}). Vérifiez l’indicatif et le mot de passe dans les Paramètres ; l’indicatif doit être validé sur echolink.org.",
     ]),
     ("m_stub", [
-        "O directório só enviou {n} estações, a lista curta que dá quando a entrada não está validada.",
-        "The directory sent only {n} stations, the short list it gives when the login isn't validated.",
-        "El directorio solo envió {n} estaciones, la lista corta que da cuando el acceso no está validado.",
-        "L’annuaire n’a envoyé que {n} stations, la liste courte qu’il donne quand la connexion n’est pas validée.",
+        "O directório só enviou {n} estações, a lista curta que dá quando a entrada não está validada. Confirme o indicativo e a password nas Definições.",
+        "The directory sent only {n} stations, the short list it gives when the login isn't validated. Check the callsign and the password in Settings.",
+        "El directorio solo envió {n} estaciones, la lista corta que da cuando el acceso no está validado. Compruebe el indicativo y la contraseña en Ajustes.",
+        "L’annuaire n’a envoyé que {n} stations, la liste courte qu’il donne quand la connexion n’est pas validée. Vérifiez l’indicatif et le mot de passe dans Paramètres.",
     ]),
     ("m_stub_culprit", [
         "O directório só enviou {n} estações, a lista curta que dá quando a entrada não está validada. Mostra {callsign} no seu endereço {ip} sem número de nó: essa estação não está validada. Desligue o EchoLink nesse aparelho ou valide o indicativo em echolink.org.",

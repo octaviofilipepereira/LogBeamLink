@@ -129,11 +129,19 @@ struct Ruido {
     estado: Box<DenoiseState<'static>>,
     entrada: Vec<f32>,
     quadro: Vec<f32>,
+    /// Received sound only: the voice is never cut (see `Mistura`).
+    mistura: Option<Mistura>,
 }
 
 impl Ruido {
+    /// For the microphone: RNNoise alone.
     fn new() -> Ruido {
-        Ruido { estado: DenoiseState::new(), entrada: Vec::new(), quadro: vec![0.0; DenoiseState::FRAME_SIZE] }
+        Ruido { estado: DenoiseState::new(), entrada: Vec::new(), quadro: vec![0.0; DenoiseState::FRAME_SIZE], mistura: None }
+    }
+
+    /// For the received sound (LogBeamLink 1.2.0): RNNoise with `Mistura`.
+    fn recepcao() -> Ruido {
+        Ruido { mistura: Some(Mistura::default()), ..Ruido::new() }
     }
 
     /// Samples in -1..1; the cleaned ones are added to `saida` (only whole frames).
@@ -142,9 +150,77 @@ impl Ruido {
         let n = DenoiseState::FRAME_SIZE;
         while self.entrada.len() >= n {
             self.estado.process_frame(&mut self.quadro, &self.entrada[..n]);
+            if let Some(m) = &mut self.mistura {
+                m.mistura(&mut self.quadro, &self.entrada[..n]);
+            }
             saida.extend(self.quadro.iter().map(|s| s / 32767.0));
             self.entrada.drain(..n);
         }
+    }
+}
+
+/// LogBeamLink 1.2.0 (point 9, 06/12/2026): RNNoise took whole pieces of the voice off stations with much noise.
+/// In the automatic recording of CQ0UARC-R of 06/12 (voice only about 10 dB over the hiss) it took 21 dB off the
+/// voice (median), with 26 cuts in 5.5 s; the author: «Um pouco de ruído é normal … Mas sempre audível». Now, where
+/// the sound is well over the station's own noise floor (voice), the sound as it came goes out; in the pauses,
+/// RNNoise's, but never more than ×0.2 (14 dB) under what came, and the change is smooth (at once towards the voice,
+/// in 150 ms back to the pauses). Measured on the recordings of 06/12 (`DESENVOLVIMENTO.md`): CQ0UARC-R 0 cuts and
+/// the hiss of the pauses 13 dB down; the UHF station 10 cuts instead of 36; a clean station, no cuts. RNNoise gives
+/// each frame 10 ms (one frame) later, so it is mixed with the frame before, as it came.
+struct Mistura {
+    /// The frame before, as it came (×32767).
+    anterior: Vec<f32>,
+    /// Its level, dBFS.
+    db_anterior: f32,
+    /// Levels of the last frames (not silence), for the noise floor: the lowest of them.
+    niveis: VecDeque<f32>,
+    /// How much of the sound as it came goes out now (MINIMO..1).
+    m: f32,
+}
+
+impl Default for Mistura {
+    fn default() -> Self {
+        Mistura { anterior: vec![0.0; DenoiseState::FRAME_SIZE], db_anterior: -120.0, niveis: VecDeque::new(), m: 1.0 }
+    }
+}
+
+impl Mistura {
+    /// In the pauses, at least this much of the sound as it came (-14 dB): a little noise, never a dead silence.
+    const MINIMO: f32 = 0.2;
+    /// From this many dB over the noise floor it starts being voice, and it is all voice from ATE.
+    const DE: f32 = 7.0;
+    const ATE: f32 = 13.0;
+    /// Frames (10 ms) from all voice down to a pause.
+    const SOLTA: f32 = 15.0;
+    /// Frames in the noise floor's window (2 s).
+    const JANELA: usize = 200;
+    /// Under this a frame is the silence between transmissions (zeros), not the station's noise.
+    const SILENCIO_DB: f32 = -90.0;
+
+    /// `limpo`: RNNoise's frame (that of `anterior`), mixed in place; `entrada`: the frame that just came in.
+    fn mistura(&mut self, limpo: &mut [f32], entrada: &[f32]) {
+        let n = limpo.len();
+        let db = 10.0 * (entrada.iter().map(|s| (s / 32767.0).powi(2)).sum::<f32>() / n as f32 + 1e-12).log10();
+        if db > Self::SILENCIO_DB {
+            self.niveis.push_back(db);
+            if self.niveis.len() > Self::JANELA {
+                self.niveis.pop_front();
+            }
+        }
+        // the level of the frame going out, or of the next one (10 ms ahead, so a word's start is never cut)
+        let voz = match self.niveis.iter().cloned().reduce(f32::min) {
+            Some(chao) => ((self.db_anterior.max(db) - chao - Self::DE) / (Self::ATE - Self::DE)).clamp(0.0, 1.0),
+            None => 1.0,
+        };
+        let alvo = Self::MINIMO + (1.0 - Self::MINIMO) * voz;
+        let novo = if alvo > self.m { alvo } else { alvo.max(self.m - (1.0 - Self::MINIMO) / Self::SOLTA) };
+        for (i, (l, a)) in limpo.iter_mut().zip(&self.anterior).enumerate() {
+            let k = self.m + (novo - self.m) * (i + 1) as f32 / n as f32;
+            *l = *l * (1.0 - k) + a * k;
+        }
+        self.m = novo;
+        self.db_anterior = db;
+        self.anterior.copy_from_slice(entrada);
     }
 }
 
@@ -763,7 +839,7 @@ pub fn open(mic: Sender<Vec<i16>>, transmitting: Arc<AtomicBool>, cfg: &AudioCfg
         let mut rs = Resampler::new(RATE, taxa);
         let ratio = taxa as f64 / RATE as f64;
         let shared = shared.clone();
-        let mut ruido = Ruido::new();
+        let mut ruido = Ruido::recepcao();
         let mut pending: VecDeque<f32> = VecDeque::new();
         let mut src = Vec::new();
         let mut res = Vec::new();
@@ -1022,6 +1098,52 @@ mod tests {
         assert!(v1 > v0 * 1.3, "voz {v0} -> {v1}");
     }
 
+    /// Point 9 (1.2.0): a station whose voice is only 10 dB over its hiss (like CQ0UARC-R on 06/12/2026), with the
+    /// silence between transmissions before and in the middle. Through the receive noise reduction the words come
+    /// out whole and the hiss of the pauses goes down, but never to a dead silence.
+    #[test]
+    fn receive_noise_reduction_never_cuts_the_voice() {
+        const T: usize = 14_400; // 300 ms at 48 kHz: a word, then a pause
+        let parte = |inicio: usize, n: usize| -> Vec<f32> {
+            let chiado = ruido(0.0316, inicio + n); // -30 dBFS
+            (inicio..inicio + n)
+                .map(|i| {
+                    let t = i as f32 / 48_000.0;
+                    let f0 = 140.0 + 10.0 * (std::f32::consts::TAU * 5.0 * t).sin();
+                    let voz: f32 = (1..=10).map(|h| (std::f32::consts::TAU * f0 * h as f32 * t).sin() / h as f32).sum();
+                    chiado[i] + if (i / T) % 2 == 0 { voz * 0.1 } else { 0.0 } // words at about -20 dBFS
+                })
+                .collect()
+        };
+        let mut entrada = vec![0.0f32; 24_000];
+        entrada.extend(parte(0, 20 * T));
+        entrada.extend(vec![0.0f32; 24_000]);
+        let depois_do_silencio = entrada.len();
+        entrada.extend(parte(0, 10 * T));
+        entrada.extend(vec![0.0f32; 960]); // so the last pause also comes out
+        let (mut saida, mut so_rnnoise) = (Vec::new(), Vec::new());
+        Ruido::recepcao().processa(&entrada, &mut saida);
+        Ruido::new().processa(&entrada, &mut so_rnnoise);
+        let rms = |x: &[f32]| (x.iter().map(|s| s * s).sum::<f32>() / x.len() as f32).sqrt();
+        // what came in from `a` to `b`, and what went out for it (RNNoise gives it 480 samples later)
+        let db = |s: &[f32], a: usize, b: usize| 20.0 * (rms(&s[a + 480..b + 480]) / rms(&entrada[a..b])).log10();
+        let (mut pior, mut pior_rnnoise) = (0.0f32, 0.0f32);
+        // from the third word of the first transmission; from the first word after the silence
+        for (inicio, palavras) in [(24_000, 2..10), (depois_do_silencio, 0..5)] {
+            for k in palavras {
+                let palavra = inicio + 2 * k * T;
+                let pausa = palavra + T;
+                let (v, p) = (db(&saida, palavra + 2_880, pausa - 2_880), db(&saida, pausa + 9_600, pausa + T));
+                pior_rnnoise = pior_rnnoise.min(db(&so_rnnoise, palavra + 2_880, pausa - 2_880));
+                pior = pior.min(v);
+                assert!(v > -3.0, "palavra {k}: {v:.1} dB");
+                assert!(p < -6.0 && p > -15.0, "pausa {k}: {p:.1} dB");
+            }
+        }
+        // RNNoise alone takes more off these words (what the author heard; on the real recording, 21 dB)
+        assert!(pior > pior_rnnoise + 3.0, "pior palavra {pior:.1} dB; só com o RNNoise {pior_rnnoise:.1} dB");
+    }
+
     #[test]
     fn noise_reduction_keeps_frame_count() {
         let mut r = Ruido::new();
@@ -1106,7 +1228,9 @@ mod tests {
         let saida = std::env::var("LLINK_SAIDA").expect("LLINK_SAIDA");
         let b = std::fs::read(&entrada).unwrap();
         let pcm: Vec<f32> = b[44..].chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect();
-        let (mut sobe, mut desce, mut r) = (Resampler::new(RATE, RATE_RUIDO), Resampler::new(RATE_RUIDO, RATE), Ruido::new());
+        // LLINK_SO_RNNOISE: RNNoise alone, as until 1.1.0, to compare
+        let r = if std::env::var_os("LLINK_SO_RNNOISE").is_some() { Ruido::new() } else { Ruido::recepcao() };
+        let (mut sobe, mut desce, mut r) = (Resampler::new(RATE, RATE_RUIDO), Resampler::new(RATE_RUIDO, RATE), r);
         let (mut alto, mut limpo, mut fim) = (Vec::new(), Vec::new(), Vec::new());
         sobe.process(&pcm, &mut alto);
         // LLINK_SEM_RUIDO: only the round trip of the resamplers, to tell their part from RNNoise's

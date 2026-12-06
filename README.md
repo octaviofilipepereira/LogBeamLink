@@ -43,7 +43,7 @@ LogBeamLink connects the computer to the EchoLink® network with the microphone 
 | To transmit | Hold the PTT button or the Space bar; press once to start and again to stop; or VOX. Each transmission is limited to 3 minutes |
 | At the station | Who is connected to the station or conference; a click finds the callsign in the list |
 | Chat | Text messages with the connected station |
-| Sound | Noise reduction (RNNoise) on receive and on the microphone, the same volume for strong and weak stations, and microphone bass and treble from −12 to +12 dB |
+| Sound | Noise reduction (RNNoise) on receive, without cutting the voice of noisy stations, and on the microphone, the same volume for strong and weak stations, and microphone bass and treble from −12 to +12 dB |
 | Recording | The QSO recorded to a WAV file, in the Music/LogBeamLink folder |
 | Audio test | Connects to *ECHOTEST* (node 9999), which plays back what you said |
 
@@ -123,7 +123,7 @@ sudo apt update && sudo apt install logbeamlink
 ## Privacy
 
 - LogBeamLink connects only to the EchoLink® servers (directory and public proxy list), to the chosen proxy and to the stations. It sends no data to LogBeam or to third parties.
-- The EchoLink password is kept in `~/.config/logbeamlink/config.toml` (on Windows, in `%APPDATA%\logbeamlink\config.toml`), readable only by the user.
+- The EchoLink password is kept in `~/.config/logbeamlink/config.toml` (on Windows, in `%APPDATA%\logbeamlink\config.toml`), readable only by the user. It goes to the directory encrypted (RSA, as in the official program), never in clear.
 - The activity log (`~/.local/state/logbeamlink/activity.log`; on Windows, `%LOCALAPPDATA%\logbeamlink\activity.log`) stays on the computer. If you attach it to a bug report, remove anything you don't want to make public.
 
 ## Building
@@ -155,7 +155,7 @@ sh tests/run-peer-test.sh
 `.deb` package, with the version from `Cargo.toml` (`1.0.0-rc1` in `Cargo.toml` gives `1.0.0~rc1` in the package):
 
 ```
-packaging/construir-deb.sh 1.1.0 dist
+packaging/construir-deb.sh 1.2.0 dist
 ```
 
 Windows version: it builds in [MSYS2](https://www.msys2.org) (UCRT64). The steps, from the program to the installer, are in [.github/workflows/windows.yml](.github/workflows/windows.yml) and in [packaging/windows](packaging/windows).

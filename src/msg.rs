@@ -157,7 +157,7 @@ impl fmt::Display for Msg {
             Msg::DirectoryError(_) => "Directory: {detail}",
             Msg::LoginRefused(_) => "Directory: directory refused login: {detail}",
             Msg::StubList { culprit: None, .. } => {
-                "The directory sent only {n} stations, the short list it gives an IP whose login isn't validated."
+                "The directory sent only {n} stations, the short list it gives an IP whose login isn't validated. Check the callsign and the password in Settings."
             }
             Msg::StubList { culprit: Some(_), .. } => {
                 "The directory sent only {n} stations, the short list it gives an IP whose login isn't validated. It lists {callsign} at your IP {ip} with no node number, so that station isn't validated: turn off EchoLink on that device, or validate the callsign at echolink.org."

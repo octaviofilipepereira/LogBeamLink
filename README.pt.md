@@ -43,7 +43,7 @@ O LogBeamLink liga o computador à rede EchoLink® com o microfone e o altifalan
 | Para transmitir | Manter carregado o botão PTT ou a barra de espaços; carregar uma vez para começar e outra para acabar; ou VOX. Cada transmissão tem o limite de 3 minutos |
 | Na estação | Quem está ligado à estação ou à conferência; um clique procura o indicativo na lista |
 | Conversa | Mensagens de texto com a estação ligada |
-| Som | Redução de ruído (RNNoise) na recepção e no microfone, o mesmo volume para estações fortes e fracas, e graves e agudos do microfone de −12 a +12 dB |
+| Som | Redução de ruído (RNNoise) na recepção, sem cortar a voz das estações com ruído, e no microfone, o mesmo volume para estações fortes e fracas, e graves e agudos do microfone de −12 a +12 dB |
 | Gravação | O QSO gravado num ficheiro WAV, na pasta Música/LogBeamLink |
 | Teste de áudio | Liga ao *ECHOTEST* (nó 9999), que devolve o que se disse |
 
@@ -123,7 +123,7 @@ sudo apt update && sudo apt install logbeamlink
 ## Privacidade
 
 - O LogBeamLink liga-se só aos servidores do EchoLink® (directório e lista pública de proxies), ao proxy escolhido e às estações. Não envia dados para o LogBeam nem para terceiros.
-- A password do EchoLink fica em `~/.config/logbeamlink/config.toml` (no Windows, em `%APPDATA%\logbeamlink\config.toml`), legível só pelo utilizador.
+- A password do EchoLink fica em `~/.config/logbeamlink/config.toml` (no Windows, em `%APPDATA%\logbeamlink\config.toml`), legível só pelo utilizador. Vai cifrada para o directório (RSA, como no programa oficial), nunca em claro.
 - O registo de actividade (`~/.local/state/logbeamlink/activity.log`; no Windows, `%LOCALAPPDATA%\logbeamlink\activity.log`) fica no computador. Se o anexar a um relatório de problema, retire dele o que não quiser tornar público.
 
 ## Compilar
@@ -155,7 +155,7 @@ sh tests/run-peer-test.sh
 Pacote `.deb`, com a versão do `Cargo.toml` (`1.0.0-rc1` no `Cargo.toml` dá `1.0.0~rc1` no pacote):
 
 ```
-packaging/construir-deb.sh 1.1.0 dist
+packaging/construir-deb.sh 1.2.0 dist
 ```
 
 Versão para Windows: compila-se no [MSYS2](https://www.msys2.org) (UCRT64). Os passos, do programa ao instalador, estão em [.github/workflows/windows.yml](.github/workflows/windows.yml) e em [packaging/windows](packaging/windows).

@@ -43,7 +43,7 @@ LogBeamLink conecta el ordenador a la red EchoLink® con el micrófono y el alta
 | Para transmitir | Mantener pulsado el botón PTT o la barra espaciadora; pulsar una vez para empezar y otra para terminar; o VOX. Cada transmisión tiene un límite de 3 minutos |
 | En la estación | Quién está conectado a la estación o a la conferencia; un clic busca el indicativo en la lista |
 | Chat | Mensajes de texto con la estación conectada |
-| Sonido | Reducción de ruido (RNNoise) en la recepción y en el micrófono, el mismo volumen para estaciones fuertes y débiles, y graves y agudos del micrófono de −12 a +12 dB |
+| Sonido | Reducción de ruido (RNNoise) en la recepción, sin cortar la voz de las estaciones con ruido, y en el micrófono, el mismo volumen para estaciones fuertes y débiles, y graves y agudos del micrófono de −12 a +12 dB |
 | Grabación | El QSO grabado en un archivo WAV, en la carpeta Música/LogBeamLink |
 | Prueba de audio | Conecta con *ECHOTEST* (nodo 9999), que devuelve lo que se ha dicho |
 
@@ -123,7 +123,7 @@ sudo apt update && sudo apt install logbeamlink
 ## Privacidad
 
 - LogBeamLink solo se conecta a los servidores de EchoLink® (directorio y lista pública de proxies), al proxy elegido y a las estaciones. No envía datos a LogBeam ni a terceros.
-- La contraseña de EchoLink se guarda en `~/.config/logbeamlink/config.toml` (en Windows, en `%APPDATA%\logbeamlink\config.toml`), legible solo por el usuario.
+- La contraseña de EchoLink se guarda en `~/.config/logbeamlink/config.toml` (en Windows, en `%APPDATA%\logbeamlink\config.toml`), legible solo por el usuario. Va cifrada al directorio (RSA, como en el programa oficial), nunca en claro.
 - El registro de actividad (`~/.local/state/logbeamlink/activity.log`; en Windows, `%LOCALAPPDATA%\logbeamlink\activity.log`) se queda en el ordenador. Si lo adjunta a un informe de error, quite lo que no quiera hacer público.
 
 ## Compilar
@@ -155,7 +155,7 @@ sh tests/run-peer-test.sh
 Paquete `.deb`, con la versión de `Cargo.toml` (`1.0.0-rc1` en `Cargo.toml` da `1.0.0~rc1` en el paquete):
 
 ```
-packaging/construir-deb.sh 1.1.0 dist
+packaging/construir-deb.sh 1.2.0 dist
 ```
 
 Versión para Windows: se compila en [MSYS2](https://www.msys2.org) (UCRT64). Los pasos, del programa al instalador, están en [.github/workflows/windows.yml](.github/workflows/windows.yml) y en [packaging/windows](packaging/windows).
