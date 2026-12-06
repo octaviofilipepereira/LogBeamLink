@@ -2,11 +2,12 @@
 
 <h1 align="center">LogBeamLink</h1>
 
-<p align="center"><b>Client pour le réseau EchoLink®, pour LogBeamOS et d'autres systèmes Linux. Version Windows en préparation.</b></p>
+<p align="center"><b>Client pour le réseau EchoLink®, pour LogBeamOS et d'autres systèmes, Linux et Windows.</b></p>
 
 <p align="center">
   <a href="https://github.com/octaviofilipepereira/LogBeamLink/releases"><img alt="Télécharger" src="https://img.shields.io/badge/t%C3%A9l%C3%A9charger-versions-2f81f7"></a>
   <img alt="Linux (.deb)" src="https://img.shields.io/badge/Linux-.deb-e95420">
+  <img alt="Windows (.exe)" src="https://img.shields.io/badge/Windows-.exe-0078d4">
   <a href="https://www.gnu.org/licenses/gpl-3.0.html"><img alt="Licence GPL v3" src="https://img.shields.io/badge/licence-GPL%20v3-blue"></a>
 </p>
 
@@ -14,11 +15,11 @@
 
 ---
 
-LogBeamLink relie l'ordinateur au réseau EchoLink® avec le micro et le haut-parleur : relais, liaisons, conférences et autres stations du monde entier, à partir de la liste de l'annuaire. Il offre des favoris, des alarmes, les pays par continent et sur une carte, un agenda des nets et l'historique des contacts, que l'on peut exporter en ADIF pour tout logiciel de carnet de trafic. Il fait partie de [LogBeamOS](https://logbeam.org) et fonctionne sur d'autres systèmes Linux à paquets `.deb`.
+LogBeamLink relie l'ordinateur au réseau EchoLink® avec le micro et le haut-parleur : relais, liaisons, conférences et autres stations du monde entier, à partir de la liste de l'annuaire. Il offre des favoris, des alarmes, les pays par continent et sur une carte, un agenda des nets et l'historique des contacts, que l'on peut exporter en ADIF pour tout logiciel de carnet de trafic. Il fait partie de [LogBeamOS](https://logbeam.org) et fonctionne sur d'autres systèmes Linux à paquets `.deb` et sur Windows 10 et 11.
 
-> ✅ **LogBeamOS n'est pas nécessaire.** LogBeamLink s'installe sur tout système Linux 64 bits basé sur Ubuntu 24.04 ou Debian 13, ou une version plus récente : il suffit de télécharger le `.deb` depuis la [page des versions](https://github.com/octaviofilipepereira/LogBeamLink/releases). Voir [Installer](#installer).
+> ✅ **LogBeamOS n'est pas nécessaire.** LogBeamLink s'installe sur tout système Linux 64 bits basé sur Ubuntu 24.04 ou Debian 13, ou une version plus récente, et sur Windows 10 et 11 64 bits : il suffit de télécharger le `.deb` ou l'installateur Windows depuis la [page des versions](https://github.com/octaviofilipepereira/LogBeamLink/releases). Voir [Installer](#installer).
 
-> 🛠️ **En préparation :** paquets `.rpm` et AUR (Arch Linux), version arm64 (Raspberry Pi) et version Windows.
+> 🛠️ **En préparation :** paquets `.rpm` et AUR (Arch Linux) et version arm64 (Raspberry Pi).
 
 **Sommaire :** [Fonctionnalités](#fonctionnalités) · [Captures d'écran](#captures-décran) · [Installer](#installer) · [Premiers pas](#premiers-pas) · [Confidentialité](#confidentialité) · [Compiler](#compiler) · [Crédits](#crédits) · [Contribuer](#contribuer-et-sécurité) · [Licence](#licence)
 
@@ -80,10 +81,10 @@ LogBeamLink relie l'ordinateur au réseau EchoLink® avec le micro et le haut-pa
 |---|---|
 | LogBeamOS (dépôt apt de LogBeamOS) | ✅ Disponible |
 | Ubuntu 24.04 ou plus récent, Debian 13 ou plus récent et autres distributions de même base, en amd64 (`.deb`) | ✅ Disponible |
+| Windows 10 et 11 64 bits (installateur `.exe`) | ✅ Disponible |
 | Distributions à paquets `.rpm` | 🛠️ En préparation |
 | Arch Linux (AUR) | 🛠️ En préparation |
 | Raspberry Pi et autres systèmes arm64 | 🛠️ En préparation |
-| Windows | 🛠️ En préparation |
 
 ### Ubuntu, Debian et autres systèmes Linux
 
@@ -102,6 +103,14 @@ Le paquet est dans le dépôt apt de LogBeamOS :
 sudo apt update && sudo apt install logbeamlink
 ```
 
+### Windows
+
+- **Configuration requise :** Windows 10 ou 11 64 bits. Aucun droit d'administrateur n'est nécessaire. Testé sur Windows 11 et sur Windows Server 2022.
+- **Installation :** téléchargez `LogBeamLink-Setup-X.Y.Z.exe` depuis la [page des versions](https://github.com/octaviofilipepereira/LogBeamLink/releases) et ouvrez-le. Le programme s'installe dans `%LOCALAPPDATA%\Programs\LogBeamLink`, avec un raccourci dans le menu Démarrer. L'installateur n'a pas de signature numérique : si Windows affiche un avertissement, cliquez sur **Informations complémentaires** puis sur **Exécuter quand même**.
+- **Vérifier l'installateur :** dans PowerShell, `Get-FileHash LogBeamLink-Setup-X.Y.Z.exe`. Le résultat doit être identique au SHA-256 publié sur la page de la version (PowerShell l'affiche en majuscules).
+- **Mettre à jour :** installez la nouvelle version par-dessus l'ancienne. Les paramètres et l'historique sont conservés.
+- **Désinstaller :** dans les Paramètres de Windows, Applications → Applications installées → LogBeamLink → Désinstaller. Les paramètres et l'historique restent dans `%APPDATA%\logbeamlink` et le journal d'activité dans `%LOCALAPPDATA%\logbeamlink`.
+
 ## Premiers pas
 
 1. Il faut un indicatif validé sur le réseau EchoLink®, sur [echolink.org](https://www.echolink.org).
@@ -114,8 +123,8 @@ sudo apt update && sudo apt install logbeamlink
 ## Confidentialité
 
 - LogBeamLink se connecte uniquement aux serveurs EchoLink® (annuaire et liste publique des proxys), au proxy choisi et aux stations. Il n'envoie aucune donnée à LogBeam ni à des tiers.
-- Le mot de passe EchoLink est conservé dans `~/.config/logbeamlink/config.toml`, lisible uniquement par l'utilisateur.
-- Le journal d'activité (`~/.local/state/logbeamlink/activity.log`) reste sur l'ordinateur. Si vous le joignez à un rapport d'anomalie, retirez-en ce que vous ne voulez pas rendre public.
+- Le mot de passe EchoLink est conservé dans `~/.config/logbeamlink/config.toml` (sous Windows, dans `%APPDATA%\logbeamlink\config.toml`), lisible uniquement par l'utilisateur.
+- Le journal d'activité (`~/.local/state/logbeamlink/activity.log` ; sous Windows, `%LOCALAPPDATA%\logbeamlink\activity.log`) reste sur l'ordinateur. Si vous le joignez à un rapport d'anomalie, retirez-en ce que vous ne voulez pas rendre public.
 
 ## Compiler
 
@@ -149,6 +158,8 @@ Paquet `.deb`, avec la version de `Cargo.toml` (`1.0.0-rc1` dans `Cargo.toml` do
 packaging/construir-deb.sh 1.0.0 dist
 ```
 
+Version Windows : elle se compile dans [MSYS2](https://www.msys2.org) (UCRT64). Les étapes, du programme à l'installateur, se trouvent dans [.github/workflows/windows.yml](.github/workflows/windows.yml) et dans [packaging/windows](packaging/windows).
+
 </details>
 
 ## Crédits
@@ -157,6 +168,8 @@ packaging/construir-deb.sh 1.0.0 dist
 - Préfixes des pays : [cty.dat](https://www.country-files.com), de Jim Reisert AD1C.
 - Carte : [Natural Earth](https://www.naturalearthdata.com).
 - Réduction du bruit : [nnnoiseless](https://github.com/jneem/nnnoiseless), la version en Rust de RNNoise.
+- Drapeaux de la version Windows : [Twemoji](https://github.com/twitter/twemoji) (CC-BY 4.0), dans la police de [country-flag-emoji-polyfill](https://github.com/talkjs/country-flag-emoji-polyfill), de TalkJS (MIT).
+- Version Windows : GTK et les autres bibliothèques de [MSYS2](https://www.msys2.org).
 
 ## Contribuer et sécurité
 
@@ -165,7 +178,7 @@ packaging/construir-deb.sh 1.0.0 dist
 
 ## Licence
 
-LogBeamLink est un logiciel libre, distribué sous la [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) ou ultérieure. Le texte complet se trouve dans le fichier [LICENSE](LICENSE). Les fichiers issus d'echolink-tui gardent leur licence d'origine, GPL v2 ou ultérieure, qui permet de distribuer l'ensemble sous la GPL v3. Le détail de chaque fichier se trouve dans [packaging/copyright](packaging/copyright).
+LogBeamLink est un logiciel libre, distribué sous la [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) ou ultérieure. Le texte complet se trouve dans le fichier [LICENSE](LICENSE). Les fichiers issus d'echolink-tui gardent leur licence d'origine, GPL v2 ou ultérieure, qui permet de distribuer l'ensemble sous la GPL v3. Le détail de chaque fichier se trouve dans [packaging/copyright](packaging/copyright). Dans la version Windows, les bibliothèques de MSYS2 et la police des drapeaux gardent leurs propres licences : la liste et les textes se trouvent dans le dossier `licencas` du programme, et le code source de ces bibliothèques se trouve sur la page de chaque version.
 
 ## Avertissement
 
