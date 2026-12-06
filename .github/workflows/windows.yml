@@ -40,6 +40,8 @@ jobs:
             mingw-w64-ucrt-x86_64-gsm
             mingw-w64-ucrt-x86_64-adwaita-icon-theme
             mingw-w64-ucrt-x86_64-librsvg
+            zstd
+            curl
 
       - uses: actions/cache@v6
         with:
@@ -88,6 +90,13 @@ jobs:
 
       - name: Program folder
         run: bash packaging/windows/juntar.sh dist/LogBeamLink
+
+      - name: Third-party sources and licences
+        run: |
+          bash packaging/windows/fontes.sh dist/LogBeamLink dist/fontes
+          tar -cf "dist/LogBeamLink-$VERSAO-windows-sources.tar" -C dist fontes
+          ls -l dist/*.tar
+          cat dist/LogBeamLink/licencas/terceiros.txt
 
       - name: Pictures (the folder as built)
         shell: pwsh
@@ -140,3 +149,11 @@ jobs:
             instalar.log
           retention-days: 30
           if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LogBeamLink-windows-sources-${{ github.sha }}
+          path: dist/LogBeamLink-*-windows-sources.tar
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
