@@ -288,21 +288,57 @@ pub fn parse_audio_port(p: &[u8]) -> AudioPort<'_> {
     if p.len() < 7 || &p[1..6] != b"NDATA" {
         return AudioPort::Other;
     }
-    // LogBeamLink: text that is not UTF-8 is Latin-1/Windows-1252 (nodes on Windows write accents that way)
-    let text = |from: usize| {
-        let end = p.iter().position(|&b| b == 0).unwrap_or(p.len()).max(from);
-        let bytes = &p[from..end];
-        let s = match std::str::from_utf8(bytes) {
-            Ok(s) => s.to_string(),
-            Err(_) => bytes.iter().map(|&b| b as char).collect(),
-        };
-        s.replace('\r', "\n").trim_end().to_string()
-    };
-    if p[6] == b'\r' {
-        AudioPort::Info(text(7))
-    } else {
-        AudioPort::Chat(text(6))
+    let (info, from) = if p[6] == b'\r' { (true, 7) } else { (false, 6) };
+    let (texto, utf16) = ndata_text(&p[from..]);
+    // LogBeamLink 06/12/2026: after "Ligado a CQ0UG-R." the chat showed lines with only "C". The text of UTF-16 (a
+    // zero byte after each letter) is now read as such; the bytes of such a packet, or of one with more after the
+    // zero than the 4 bytes of the session code, go to the activity log, to see what the station sends.
+    let zero = p[from..].iter().position(|&b| b == 0);
+    if utf16.is_some() || zero.is_some_and(|z| p.len() - from - z - 1 > 4) {
+        crate::log!(
+            "ndata {}: {} bytes{}: {}",
+            if info { "info" } else { "chat" },
+            p.len(),
+            utf16.map(|le| if le { ", UTF-16LE" } else { ", UTF-16BE" }).unwrap_or_default(),
+            p.iter().take(256).map(|b| format!("{b:02x}")).collect::<String>()
+        );
     }
+    if info { AudioPort::Info(texto) } else { AudioPort::Chat(texto) }
+}
+
+/// The text of a NDATA packet: up to the first zero byte, UTF-8 or else Latin-1/Windows-1252 (nodes on Windows write
+/// accents that way); or UTF-16, when it looks like it. Also says whether it was UTF-16 (Some(true): little-endian).
+fn ndata_text(b: &[u8]) -> (String, Option<bool>) {
+    let (s, utf16) = match utf16_text(b) {
+        Some((s, le)) => (s, Some(le)),
+        None => {
+            let bytes = &b[..b.iter().position(|&x| x == 0).unwrap_or(b.len())];
+            let s = match std::str::from_utf8(bytes) {
+                Ok(s) => s.to_string(),
+                Err(_) => bytes.iter().map(|&x| x as char).collect(),
+            };
+            (s, None)
+        }
+    };
+    (s.replace('\r', "\n").trim_end().to_string(), utf16)
+}
+
+/// UTF-16 text (up to a zero unit): at least two units, and in at least 80 % of them the high byte is zero and the
+/// low one is not (the letters of the Latin alphabet), all on the same side. None for any other text.
+fn utf16_text(b: &[u8]) -> Option<(String, bool)> {
+    let pares: Vec<[u8; 2]> = b.chunks_exact(2).map(|c| [c[0], c[1]]).take_while(|c| *c != [0, 0]).collect();
+    if pares.len() < 2 {
+        return None;
+    }
+    let le = pares.iter().filter(|c| c[0] != 0 && c[1] == 0).count();
+    let be = pares.iter().filter(|c| c[0] == 0 && c[1] != 0).count();
+    let little = le >= be;
+    if le.max(be) * 5 < pares.len() * 4 {
+        return None;
+    }
+    let unidades = pares.iter().map(|&c| if little { u16::from_le_bytes(c) } else { u16::from_be_bytes(c) });
+    let s: String = char::decode_utf16(unidades).map(|r| r.unwrap_or(char::REPLACEMENT_CHARACTER)).collect();
+    Some((s.trim_start_matches('\u{feff}').to_string(), little))
 }
 
 /// The info text, ended by a zero byte and the session code (4 bytes), as the EchoLink programs send it.
@@ -329,6 +365,41 @@ mod tests {
         p.push(0);
         match parse_audio_port(&p) {
             AudioPort::Info(t) => assert_eq!(t, "CQ0ABC-R\nCoimbra \u{e9} bonita"),
+            _ => panic!("not info"),
+        }
+    }
+
+    /// A chat line in UTF-16 (little- and big-endian, with or without BOM) is read whole, not cut at the first zero
+    /// ("C" in the chat, 06/12/2026); UTF-8, Latin-1 and the info text with its session code stay as they were.
+    #[test]
+    fn utf16_chat_text() {
+        let le = |s: &str| s.encode_utf16().flat_map(|u| u.to_le_bytes()).collect::<Vec<u8>>();
+        let mut p = b"oNDATA".to_vec();
+        p.extend(le("CQ0UG-R>Olá a todos\r\n"));
+        p.extend([0, 0]);
+        match parse_audio_port(&p) {
+            AudioPort::Chat(t) => assert_eq!(t, "CQ0UG-R>Olá a todos"),
+            _ => panic!("not chat"),
+        }
+        let mut p = b"oNDATA".to_vec();
+        p.extend([0xff, 0xfe]);
+        p.extend(le("CT1ABC>ok"));
+        match parse_audio_port(&p) {
+            AudioPort::Chat(t) => assert_eq!(t, "CT1ABC>ok"),
+            _ => panic!("not chat"),
+        }
+        let mut p = b"oNDATA".to_vec();
+        p.extend("CT1ABC>ok".encode_utf16().flat_map(|u| u.to_be_bytes()));
+        match parse_audio_port(&p) {
+            AudioPort::Chat(t) => assert_eq!(t, "CT1ABC>ok"),
+            _ => panic!("not chat"),
+        }
+        assert_eq!(ndata_text(b"N0CALL>ol\xc3\xa1\r\n\0"), ("N0CALL>ol\u{e1}".into(), None));
+        assert_eq!(ndata_text(b"N0CALL>ol\xe1\0"), ("N0CALL>ol\u{e1}".into(), None));
+        assert_eq!(ndata_text(b"C\0"), ("C".into(), None));
+        assert_eq!(ndata_text(b""), ("".into(), None));
+        match parse_audio_port(&info("CQ0ABC-R\nCoimbra", 0x00410000)) {
+            AudioPort::Info(t) => assert_eq!(t, "CQ0ABC-R\nCoimbra"),
             _ => panic!("not info"),
         }
     }
