@@ -62,8 +62,20 @@ pub const CSS: &str = r#"
 .pa-chip .n-conta { font-size: 8pt; opacity: 0.65; }
 "#;
 
+/// Windows only (CT7BFV, 06/12/2026): the navigation column with bigger letters, because Segoe UI looks smaller than
+/// the Ubuntu font at the same size. The names (with their glyphs and the country's name) at 11 pt, the section titles
+/// and the counts at 9 pt. ".nav .n-cab" and ".nav .n-conta" are more specific than ".nav row label", so they win.
+#[cfg(windows)]
+const CSS_WINDOWS: &str = r#"
+.nav row label { font-size: 11pt; }
+.nav .n-cab, .nav .n-conta { font-size: 9pt; }
+"#;
+
 pub fn aplica() {
     let p = gtk::CssProvider::new();
+    #[cfg(windows)]
+    p.load_from_string(&format!("{CSS}{CSS_WINDOWS}"));
+    #[cfg(not(windows))]
     p.load_from_string(CSS);
     if let Some(d) = gtk::gdk::Display::default() {
         gtk::style_context_add_provider_for_display(&d, &p, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
