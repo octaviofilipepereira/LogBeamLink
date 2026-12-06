@@ -95,12 +95,27 @@ public static class LblEnsaio {
 $env:LANGUAGE = 'pt'
 $definicoes = Join-Path $env:APPDATA 'logbeamlink\config.toml'
 Remove-Item $definicoes -ErrorAction SilentlyContinue
-$p = Start-Process -FilePath $Programa -ArgumentList '--demonstracao=definicoes' -PassThru
-$dlg = [IntPtr]::Zero
-for ($i = 0; $i -lt 60 -and $dlg -eq [IntPtr]::Zero; $i++) {
+# (the demonstration's "definicoes" mode only opens the window for the pictures, with nothing to do after saving;
+# the settings are opened here with the gear button, as a person does)
+$p = Start-Process -FilePath $Programa -ArgumentList '--demonstracao' -PassThru
+$principal = [IntPtr]::Zero
+for ($i = 0; $i -lt 60 -and $principal -eq [IntPtr]::Zero; $i++) {
     Start-Sleep -Milliseconds 500
     if ($p.HasExited) { break }
-    $dlg = [LblEnsaio]::Janela($p.Id, 'Definições')
+    $principal = [LblEnsaio]::Janela($p.Id, 'LogBeamLink')
+}
+$dlg = [IntPtr]::Zero
+if ($principal -ne [IntPtr]::Zero) {
+    Start-Sleep -Seconds 2
+    [void][LblEnsaio]::SetForegroundWindow($principal)
+    Start-Sleep -Milliseconds 500
+    $rp = New-Object LblEnsaio+Rect
+    [void][LblEnsaio]::GetWindowRect($principal, [ref]$rp)
+    [LblEnsaio]::Clica($rp.Dir - 206, $rp.Cima + 22)
+    for ($i = 0; $i -lt 20 -and $dlg -eq [IntPtr]::Zero; $i++) {
+        Start-Sleep -Milliseconds 500
+        $dlg = [LblEnsaio]::Janela($p.Id, 'Definições')
+    }
 }
 if ($dlg -eq [IntPtr]::Zero) {
     Write-Host "SEM JANELA: Definições"; $falhas++
