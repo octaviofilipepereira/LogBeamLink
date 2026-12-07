@@ -12,6 +12,8 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=packaging/windows/logbeamlink.ico");
     println!("cargo:rerun-if-env-changed=WINDRES");
+    // the package that builds the program (deb, rpm, aur): it says how to update
+    println!("cargo:rerun-if-env-changed=LOGBEAMLINK_FORMATO");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }

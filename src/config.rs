@@ -152,6 +152,15 @@ pub struct Config {
     pub adif_modo: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub agenda: Vec<Entrada>,
+    /// The desktop notifications (alarms, calls, messages, the agenda); can be turned off in Settings → System.
+    #[serde(default = "yes")]
+    pub notificacoes: bool,
+    /// Look for a new version when the program opens (it reads https://logbeam.org/logbeamlink/version.json).
+    #[serde(default = "yes")]
+    pub procurar_versoes: bool,
+    /// The newest version already told in a window; the next openings tell it only in the messages.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub versao_avisada: String,
 }
 
 impl Config {
@@ -177,6 +186,9 @@ impl Config {
             adif_banda: String::new(),
             adif_modo: String::new(),
             agenda: Vec::new(),
+            notificacoes: true,
+            procurar_versoes: true,
+            versao_avisada: String::new(),
         }
     }
 
@@ -290,6 +302,8 @@ mod tests {
         assert!(c.accept_incoming && c.sons);
         assert!(c.adif_banda.is_empty() && c.adif_modo.is_empty());
         assert_eq!(c.servers, default_servers());
+        // settings from before the System tab: notifications and the version check on
+        assert!(c.notificacoes && c.procurar_versoes && c.versao_avisada.is_empty());
     }
 
     #[test]
@@ -310,6 +324,9 @@ mod tests {
         c.adif_banda = "2m".into();
         c.adif_modo = "FM".into();
         c.agenda = vec![Entrada { nome: "Teste".into(), alvo: "9999".into(), dias: vec![6], hora: "21:00".into(), aviso_min: 5 }];
+        c.notificacoes = false;
+        c.procurar_versoes = false;
+        c.versao_avisada = "1.3.0".into();
         let back: Config = toml::from_str(&toml::to_string(&c).unwrap()).unwrap();
         assert_eq!(back, c);
         assert!(back.complete());

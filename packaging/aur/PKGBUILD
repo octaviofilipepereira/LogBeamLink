@@ -31,12 +31,15 @@ build() {
   cd "LogBeamLink-$pkgver"
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR=target
+  # the program says how to update in the way it was installed
+  export LOGBEAMLINK_FORMATO=aur
   cargo build --frozen --release
 }
 
 check() {
   cd "LogBeamLink-$pkgver"
   export RUSTUP_TOOLCHAIN=stable
+  export LOGBEAMLINK_FORMATO=aur
   cargo test --frozen --release
 }
 

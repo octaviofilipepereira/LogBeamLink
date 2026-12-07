@@ -452,6 +452,67 @@ const TEXTOS: &[(&str, [&str; 4])] = &[
         "Un indicativo por línea, o el código de un país (PT, ES, FR…) para rechazar sus estaciones. Quien esté en la lista recibe la respuesta de ocupado.",
         "Un indicatif par ligne, ou le code d’un pays (PT, ES, FR…) pour refuser ses stations. Les stations de la liste reçoivent la réponse « occupé ».",
     ]),
+    // Settings → System
+    ("s_system", ["Sistema", "System", "Sistema", "Système"]),
+    ("s_notify", [
+        "Notificações no ecrã (alarmes, chamadas, mensagens, agenda)",
+        "On-screen notifications (alarms, calls, messages, schedule)",
+        "Notificaciones en pantalla (alarmas, llamadas, mensajes, agenda)",
+        "Notifications à l’écran (alarmes, appels, messages, agenda)",
+    ]),
+    ("s_notify_hint", [
+        "Desligadas, o LogBeamLink deixa de mostrar avisos no ecrã; os sons mantêm-se, se estiverem ligados.",
+        "When off, LogBeamLink shows no more notices on the screen; the tones stay, if they are on.",
+        "Desactivadas, LogBeamLink deja de mostrar avisos en pantalla; los sonidos se mantienen, si están activados.",
+        "Désactivées, LogBeamLink n’affiche plus d’avis à l’écran ; les sons restent, s’ils sont activés.",
+    ]),
+    ("s_updates", ["Procurar versões novas ao abrir", "Look for new versions when opening", "Buscar versiones nuevas al abrir", "Rechercher les nouvelles versions à l’ouverture"]),
+    ("s_updates_hint", [
+        "Ao abrir, o LogBeamLink lê o ficheiro da versão em logbeam.org e avisa se houver uma versão nova. Só envia o nome e a versão do programa.",
+        "When it opens, LogBeamLink reads the version file on logbeam.org and tells you if there is a new version. It sends only the program’s name and version.",
+        "Al abrir, LogBeamLink lee el archivo de la versión en logbeam.org y avisa si hay una versión nueva. Solo envía el nombre y la versión del programa.",
+        "À l’ouverture, LogBeamLink lit le fichier de version sur logbeam.org et prévient s’il y a une nouvelle version. Il n’envoie que le nom et la version du programme.",
+    ]),
+    // the version check
+    ("up_title", ["Versão nova do LogBeamLink", "New version of LogBeamLink", "Nueva versión de LogBeamLink", "Nouvelle version de LogBeamLink"]),
+    ("up_new", [
+        "Há uma versão nova do LogBeamLink: {new}. Esta é a {old}.",
+        "A new version of LogBeamLink is out: {new}. This one is {old}.",
+        "Hay una versión nueva de LogBeamLink: {new}. Esta es la {old}.",
+        "Une nouvelle version de LogBeamLink est disponible : {new}. Celle-ci est la {old}.",
+    ]),
+    ("up_how_os", ["Para a instalar, abra o «Actualizar LogBeamOS».", "To install it, open “Update LogBeamOS”.", "Para instalarla, abra «Actualizar LogBeamOS».", "Pour l’installer, ouvrez « Mettre à jour LogBeamOS »."]),
+    ("up_how_deb", [
+        "Para a instalar, descarregue o pacote .deb novo na página do LogBeamLink e abra-o.",
+        "To install it, download the new .deb package from the LogBeamLink page and open it.",
+        "Para instalarla, descargue el paquete .deb nuevo en la página de LogBeamLink y ábralo.",
+        "Pour l’installer, téléchargez le nouveau paquet .deb sur la page de LogBeamLink et ouvrez-le.",
+    ]),
+    ("up_how_rpm", [
+        "Para a instalar, descarregue o .rpm novo na página do LogBeamLink e instale-o com o dnf (Fedora) ou o zypper (openSUSE), como da primeira vez.",
+        "To install it, download the new .rpm from the LogBeamLink page and install it with dnf (Fedora) or zypper (openSUSE), as the first time.",
+        "Para instalarla, descargue el .rpm nuevo en la página de LogBeamLink e instálelo con dnf (Fedora) o zypper (openSUSE), como la primera vez.",
+        "Pour l’installer, téléchargez le nouveau .rpm sur la page de LogBeamLink et installez-le avec dnf (Fedora) ou zypper (openSUSE), comme la première fois.",
+    ]),
+    ("up_how_aur", [
+        "Para a instalar, actualize pelo gestor do AUR ou com o PKGBUILD novo (makepkg -si), como da primeira vez.",
+        "To install it, update through your AUR helper or with the new PKGBUILD (makepkg -si), as the first time.",
+        "Para instalarla, actualice con su gestor de AUR o con el PKGBUILD nuevo (makepkg -si), como la primera vez.",
+        "Pour l’installer, mettez à jour avec votre assistant AUR ou avec le nouveau PKGBUILD (makepkg -si), comme la première fois.",
+    ]),
+    ("up_how_win", [
+        "Para a instalar, descarregue o instalador novo na página do LogBeamLink e abra-o.",
+        "To install it, download the new installer from the LogBeamLink page and open it.",
+        "Para instalarla, descargue el instalador nuevo en la página de LogBeamLink y ábralo.",
+        "Pour l’installer, téléchargez le nouvel installateur sur la page de LogBeamLink et ouvrez-le.",
+    ]),
+    ("up_how_src", [
+        "Para a instalar, construa-a a partir do código novo, como da primeira vez.",
+        "To install it, build it from the new code, as the first time.",
+        "Para instalarla, compílela a partir del código nuevo, como la primera vez.",
+        "Pour l’installer, compilez-la à partir du nouveau code, comme la première fois.",
+    ]),
+    ("up_page", ["Abrir a página", "Open the page", "Abrir la página", "Ouvrir la page"]),
 ];
 
 /// The session's language: 0 pt, 1 en, 2 es, 3 fr. The environment first (Linux); without it (Windows), the

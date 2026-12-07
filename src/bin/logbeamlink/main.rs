@@ -9,14 +9,15 @@
 //! 0.1.0~rc4: the ways to transmit (hold, toggle, VOX), alarms, new stations and the changes highlighted, the
 //! countries by continent and the countries contacted, the map, the agenda, recording to WAV, tones, the refusal
 //! list, the receive quality, and the history exported to ADIF.
-//! `--demonstracao[=ligado|historico|definicoes|acerca|paises|mapa|agenda]` shows example stations with no sound or
-//! network.
+//! `--demonstracao[=ligado|historico|definicoes|acerca|paises|mapa|agenda|versao|procura]` shows example stations
+//! with no sound or network ("procura" only reads the version file on logbeam.org).
 //! Windows (CT7BFV, 06/12/2026): no console window, the restart after the settings starts a new process, and the
 //! notifications are the system's own (a toast). The letters one point bigger and the program's own flags font
 //! (letra.rs).
 
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
 
+mod actualizacao;
 mod adif;
 mod agenda;
 mod continentes;
@@ -52,6 +53,8 @@ use textos::{t, tf};
 
 const APP_ID: &str = "org.logbeam.LogBeamLink";
 const CLIENTE: &str = "LogBeamLink";
+/// The desktop notifications, on unless turned off in Settings → System.
+static NOTIFICAR: AtomicBool = AtomicBool::new(true);
 /// How long a closing window waits for the directory to log us off.
 const ESPERA_FECHO: Duration = Duration::from_secs(5);
 /// Segments of the RX and TX meters; from SEG_ALTO on they are orange.
@@ -736,6 +739,9 @@ fn ptt(estado: &Rc<RefCell<Estado>>, on: bool) {
 /// A desktop notification (also with the window in front: alarms and the agenda are told this way).
 #[cfg(not(windows))]
 fn notifica(titulo: &str, corpo: &str) {
+    if !NOTIFICAR.load(Ordering::Relaxed) {
+        return;
+    }
     let (titulo, corpo) = (titulo.to_string(), corpo.to_string());
     std::thread::spawn(move || {
         let _ = std::process::Command::new("notify-send").args(["-a", "LogBeamLink", "-i", "logbeamlink", &titulo, &corpo]).status();
@@ -756,6 +762,9 @@ fn notifica(titulo: &str, corpo: &str) {
         [void]$t.Item(0).AppendChild($x.CreateTextNode($env:LOGBEAMLINK_TITULO));\
         [void]$t.Item(1).AppendChild($x.CreateTextNode($env:LOGBEAMLINK_CORPO));\
         [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($env:LOGBEAMLINK_AUMID).Show([Windows.UI.Notifications.ToastNotification]::new($x))";
+    if !NOTIFICAR.load(Ordering::Relaxed) {
+        return;
+    }
     let (titulo, corpo) = (titulo.to_string(), corpo.to_string());
     std::thread::spawn(move || {
         let r = std::process::Command::new("powershell.exe")
@@ -1087,6 +1096,76 @@ fn pais_ligado(s: &Session) -> Option<&'static str> {
 fn erro_dialogo(pai: &gtk::ApplicationWindow, texto: &str) {
     let d = gtk::AlertDialog::builder().message("LogBeamLink").detail(texto).modal(true).build();
     d.show(Some(pai));
+}
+
+/// The version check, in its own thread, when the program opens. A newer version is told in a window the first
+/// time it is seen, and afterwards in a line in the messages at each opening. `guardar` keeps the version told in
+/// the settings (not in the demonstration).
+fn procura_versao(janela: &gtk::ApplicationWindow, registo: &gtk::TextView, avisada: String, guardar: bool) {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(actualizacao::publicada());
+    });
+    let (janela, registo) = (janela.downgrade(), registo.downgrade());
+    glib::timeout_add_local(Duration::from_millis(500), move || {
+        let r = match rx.try_recv() {
+            Ok(r) => r,
+            Err(std::sync::mpsc::TryRecvError::Empty) => return glib::ControlFlow::Continue,
+            Err(_) => return glib::ControlFlow::Break,
+        };
+        let (Some(janela), Some(registo)) = (janela.upgrade(), registo.upgrade()) else { return glib::ControlFlow::Break };
+        match r {
+            Ok(v) if actualizacao::mais_nova(&v, &echolink::versao()) => {
+                let primeira = v != avisada;
+                mostra_versao(&janela, &registo, &v, actualizacao::formato(), primeira);
+                if primeira && guardar {
+                    let guardada = config::load().and_then(|disco| match disco {
+                        Some(mut c) => {
+                            c.versao_avisada = v.clone();
+                            config::save(&c)
+                        }
+                        None => Ok(()),
+                    });
+                    if let Err(e) = guardada {
+                        echolink::log!("version check: not saved: {e:#}");
+                    }
+                }
+            }
+            Ok(v) => echolink::log!("version check: {v} published, this is {}", echolink::versao()),
+            Err(e) => echolink::log!("version check: {e:#}"),
+        }
+        glib::ControlFlow::Break
+    });
+}
+
+/// Tells a newer version and how to update it (in the messages; also in a window when `janela_tambem`), with a
+/// button to the download page (not in LogBeamOS, which updates by itself).
+fn mostra_versao(janela: &gtk::ApplicationWindow, registo: &gtk::TextView, nova: &str, f: actualizacao::Formato, janela_tambem: bool) {
+    let texto = format!("{} {}", tf("up_new", &[("new", nova), ("old", &echolink::versao())]), t(actualizacao::como(f)));
+    escreve(registo, Err(&texto));
+    if !janela_tambem {
+        return;
+    }
+    let pagina = actualizacao::com_pagina(f);
+    let botoes: Vec<&str> = if pagina { vec![t("up_page"), t("ab_close")] } else { vec![t("ab_close")] };
+    let d = gtk::AlertDialog::builder()
+        .message(t("up_title"))
+        .detail(&texto)
+        .modal(true)
+        .buttons(botoes.as_slice())
+        .default_button(0)
+        .cancel_button(botoes.len() as i32 - 1)
+        .build();
+    let pai = janela.clone();
+    d.choose(Some(janela), None::<&gio::Cancellable>, move |r| {
+        if pagina && matches!(r, Ok(0)) {
+            gtk::UriLauncher::new(actualizacao::PAGINA).launch(Some(&pai), None::<&gio::Cancellable>, |r| {
+                if let Err(e) = r {
+                    echolink::log!("opening the page: {e}");
+                }
+            });
+        }
+    });
 }
 
 /// The About window: our own (the GTK one has its own words, "Criado por", "Sobre"), in the user's language.
@@ -2179,6 +2258,20 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
             }
         },
     };
+    if let Some(s) = &sessao {
+        NOTIFICAR.store(s.cfg.notificacoes, Ordering::Relaxed);
+    }
+    match (demo.as_deref(), &sessao) {
+        // "versao[:os|deb|rpm|aur|windows]": the window of a new version, as each package tells it (for the pictures)
+        (Some(modo), _) if modo.starts_with("versao") => {
+            let f = actualizacao::de_nome(modo.trim_start_matches("versao").trim_start_matches(':')).unwrap_or_else(actualizacao::formato);
+            mostra_versao(&janela, &j.registo, &actualizacao::seguinte(&echolink::versao()), f, true);
+        }
+        // "procura": the real check on logbeam.org, without keeping anything
+        (Some("procura"), _) => procura_versao(&janela, &j.registo, String::new(), false),
+        (None, Some(s)) if s.cfg.procurar_versoes => procura_versao(&janela, &j.registo, s.cfg.versao_avisada.clone(), true),
+        _ => {}
+    }
     let historico = if demo.is_some() { demo::historico() } else { historico::le() };
     enche_historico(&j.lista_h, &historico);
     if let Some(s) = &sessao {

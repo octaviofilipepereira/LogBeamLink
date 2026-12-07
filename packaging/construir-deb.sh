@@ -16,6 +16,8 @@ export PATH=/usr/lib/rust-1.97/bin:$PATH
 # becomes "~rc": "1.0.0-rc12" is 1.0.0~rc12, "1.0.0-1" stays 1.0.0-1, "1.0.0-1-rc1" is 1.0.0-1~rc1
 CV=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1 | sed 's/-rc/~rc/')
 [ "$CV" = "$VER" ] || { echo "ERRO: o Cargo.toml diz $CV e o pacote seria $VER"; exit 1; }
+# the program says how to update in the way it was installed (in LogBeamOS it sees the system by itself)
+export LOGBEAMLINK_FORMATO=deb
 cargo build --release --locked
 ARQ=$(dpkg --print-architecture)
 T=$(mktemp -d)

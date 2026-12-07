@@ -6,6 +6,7 @@ pub mod directory;
 pub mod gsm;
 #[cfg(windows)]
 pub mod hora;
+pub mod http;
 pub mod log;
 pub mod msg;
 pub mod net;

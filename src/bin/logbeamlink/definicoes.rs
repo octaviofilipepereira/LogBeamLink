@@ -4,7 +4,8 @@
 //! The Settings window, in tabs: the station (callsign, password, name, location, info text, band and mode of the
 //! exported ADIF file), the Internet connection (direct, the fastest public proxy, or a proxy of the user's choice)
 //! and incoming calls, the sound (devices, volume, gain, noise reduction, levelling, tones), how to transmit (hold,
-//! toggle, VOX), and the alarms and the refusal list. Saving writes the file it is given (readable only by the user:
+//! toggle, VOX), the alarms and the refusal list, and the system (notifications on or off, the version check when
+//! the program opens). Saving writes the file it is given (readable only by the user:
 //! ~/.config/logbeamlink/config.toml; the demonstration's own file in the temporary folder, so that a demonstration
 //! never changes the real settings, 1.1.0) and calls `guardado`.
 
@@ -377,6 +378,16 @@ pub fn abre(
     g.attach(&nota(t("s_refuse_hint")), 1, 3, 1, 1);
     separador(&nb, t("s_lists"), &g);
 
+    // System: the notifications and the version check
+    let g = grelha();
+    let notificacoes = interruptor(actual.notificacoes);
+    let versoes = interruptor(actual.procurar_versoes);
+    g.attach(&com_texto(&notificacoes, t("s_notify")), 0, 0, 1, 1);
+    g.attach(&nota(t("s_notify_hint")), 0, 1, 1, 1);
+    g.attach(&com_texto(&versoes, t("s_updates")), 0, 2, 1, 1);
+    g.attach(&nota(t("s_updates_hint")), 0, 3, 1, 1);
+    separador(&nb, t("s_system"), &g);
+
     nb.set_current_page(Some(SEPARADOR.with(Cell::get)));
     if !primeira {
         caixa.append(&nota(t("s_restart_note")));
@@ -462,6 +473,8 @@ pub fn abre(
             c.recusa = le_lista(&le_texto(&recusa));
             c.adif_banda = bandas.get(banda.selected() as usize).cloned().unwrap_or_default();
             c.adif_modo = modos.get(modo_adif.selected() as usize).cloned().unwrap_or_default();
+            c.notificacoes = notificacoes.is_active();
+            c.procurar_versoes = versoes.is_active();
             match config::save_to(&ficheiro, &c) {
                 Ok(()) => {
                     janela.close();

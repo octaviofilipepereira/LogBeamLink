@@ -49,6 +49,8 @@ with or endorsed by it.
 
 %build
 export CARGO_HOME=%{_builddir}/cargo-home
+# the program says how to update in the way it was installed
+export LOGBEAMLINK_FORMATO=rpm
 cargo build --release --locked
 
 %install
@@ -60,6 +62,7 @@ done
 
 %check
 export CARGO_HOME=%{_builddir}/cargo-home
+export LOGBEAMLINK_FORMATO=rpm
 desktop-file-validate %{buildroot}%{_datadir}/applications/org.logbeam.LogBeamLink.desktop
 cargo test --release --locked
 
