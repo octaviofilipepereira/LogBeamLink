@@ -4,8 +4,9 @@
 # LogBeamLink for Fedora (RPM) and Arch Linux (AUR), from the code of the release on GitHub named in
 # packaging/rpm/logbeamlink.spec and packaging/aur/PKGBUILD: builds each package (with the tests), checks it
 # (rpmlint, namcap), installs it on a clean system, takes pictures of the window in the 4 languages (demonstration
-# mode, on a virtual screen) and removes it again. The packages, the .SRCINFO and the pictures are kept as artifacts.
-# Nothing is published from here.
+# mode, on a virtual screen) and removes it again. The RPM is built on the oldest Fedora still supported and tried on
+# each supported Fedora and on openSUSE Tumbleweed. The packages, the .SRCINFO and the pictures are kept as
+# artifacts. Nothing is published from here.
 name: Linux (RPM e AUR)
 
 on:
@@ -20,7 +21,7 @@ permissions:
 jobs:
   fedora:
     runs-on: ubuntu-24.04
-    container: registry.fedoraproject.org/fedora:latest
+    container: registry.fedoraproject.org/fedora:44
     timeout-minutes: 60
     steps:
       - name: Tools
@@ -31,6 +32,7 @@ jobs:
       - name: Versions
         run: |
           cat /etc/fedora-release
+          rpm -q glibc
           rustc --version
           cargo --version
           echo "gtk4 $(pkg-config --modversion gtk4)"
@@ -52,7 +54,8 @@ jobs:
       - name: Check
         run: |
           mkdir -p dist
-          cp ~/rpmbuild/RPMS/x86_64/logbeamlink-*.rpm ~/rpmbuild/SRPMS/logbeamlink-*.src.rpm dist/
+          ls -l ~/rpmbuild/RPMS/x86_64/
+          cp ~/rpmbuild/RPMS/x86_64/logbeamlink-[0-9]*.x86_64.rpm ~/rpmbuild/SRPMS/logbeamlink-*.src.rpm dist/
           cd dist
           for f in *.rpm; do sha256sum "$f" > "$f.sha256"; done
           ls -l
@@ -60,7 +63,10 @@ jobs:
           echo "=== Requires"; rpm -qp --requires logbeamlink-*.x86_64.rpm
           echo "=== Recommends"; rpm -qp --recommends logbeamlink-*.x86_64.rpm
           echo "=== Files"; rpm -qlp logbeamlink-*.x86_64.rpm
-          echo "=== rpmlint"; rpmlint ~/rpmbuild/SPECS/logbeamlink.spec *.rpm | tee ../rpmlint.txt || true
+          echo "=== Newest glibc symbol"; rpm -qp --requires logbeamlink-*.x86_64.rpm | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+          echo "=== rpmlint"
+          export LC_ALL=C.UTF-8
+          rpmlint -r ../packaging/rpm/logbeamlink.rpmlintrc ~/rpmbuild/SPECS/logbeamlink.spec *.rpm | tee ../rpmlint.txt || true
 
       - uses: actions/upload-artifact@v7
         with:
@@ -70,53 +76,74 @@ jobs:
             rpmlint.txt
           retention-days: 30
 
-  fedora-ensaio:
+  rpm-ensaio:
     needs: fedora
     runs-on: ubuntu-24.04
-    container: registry.fedoraproject.org/fedora:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: fedora-44
+            imagem: registry.fedoraproject.org/fedora:44
+            instalar: dnf -y install
+            remover: dnf -y remove
+            fontes: google-noto-sans-fonts google-noto-color-emoji-fonts
+          - nome: fedora-45
+            imagem: registry.fedoraproject.org/fedora:45
+            instalar: dnf -y install
+            remover: dnf -y remove
+            fontes: google-noto-sans-fonts google-noto-color-emoji-fonts
+          - nome: opensuse-tumbleweed
+            imagem: registry.opensuse.org/opensuse/tumbleweed:latest
+            instalar: zypper --non-interactive install --allow-unsigned-rpm
+            remover: zypper --non-interactive remove
+            fontes: noto-sans-fonts noto-coloremoji-fonts
+    container: ${{ matrix.imagem }}
     timeout-minutes: 30
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: LogBeamLink-fedora-${{ github.sha }}
 
-      - name: Install on a clean Fedora
+      - name: Install on a clean ${{ matrix.nome }}
         run: |
-          dnf -y install ./dist/logbeamlink-*.x86_64.rpm
+          cat /etc/os-release | grep PRETTY_NAME
+          rpm -q glibc
+          ${{ matrix.instalar }} ./dist/logbeamlink-*.x86_64.rpm
           rpm -q logbeamlink
           command -v logbeamlink
-          desktop-file-validate /usr/share/applications/org.logbeam.LogBeamLink.desktop 2>/dev/null || true
-          ls /usr/share/icons/hicolor/*/apps/logbeamlink.png
+          ls /usr/share/applications/org.logbeam.LogBeamLink.desktop /usr/share/icons/hicolor/*/apps/logbeamlink.png
 
       - name: Pictures in the 4 languages
         run: |
-          dnf -y install xorg-x11-server-Xvfb ImageMagick dbus-daemon google-noto-sans-fonts google-noto-color-emoji-fonts adwaita-icon-theme
+          ${{ matrix.instalar }} xorg-x11-server-Xvfb ImageMagick /usr/bin/dbus-run-session /usr/bin/pkill ${{ matrix.fontes }} adwaita-icon-theme
           mkdir -p fotos
           Xvfb :99 -screen 0 1400x900x24 >/dev/null 2>&1 &
           sleep 2
           erro=0
           for l in pt_PT en_GB es_ES fr_FR; do
-            DISPLAY=:99 LANG=$l.UTF-8 GDK_BACKEND=x11 GSK_RENDERER=cairo dbus-run-session -- logbeamlink --demonstracao > "fotos/fedora-$l.log" 2>&1 &
+            DISPLAY=:99 LANG=$l.UTF-8 GDK_BACKEND=x11 GSK_RENDERER=cairo dbus-run-session -- logbeamlink --demonstracao > "fotos/${{ matrix.nome }}-$l.log" 2>&1 &
             p=$!
             sleep 10
-            if kill -0 $p 2>/dev/null; then echo "$l: a correr"; else echo "$l: FECHOU"; cat "fotos/fedora-$l.log"; erro=1; fi
-            DISPLAY=:99 import -window root "fotos/fedora-$l.png"
-            kill $p 2>/dev/null; pkill -f 'logbeamlink --demonstracao' || true
+            if kill -0 $p 2>/dev/null; then echo "$l: a correr"; else echo "$l: FECHOU"; cat "fotos/${{ matrix.nome }}-$l.log"; erro=1; fi
+            DISPLAY=:99 import -window root "fotos/${{ matrix.nome }}-$l.png"
+            pkill -f 'logbeamlink --demonstracao'; kill $p 2>/dev/null
             sleep 2
+            if pgrep -f 'logbeamlink --demonstracao'; then echo "ERRO: o programa não fechou"; erro=1; fi
           done
           ls -l fotos
           exit $erro
 
       - name: Remove
         run: |
-          dnf -y remove logbeamlink
+          ${{ matrix.remover }} logbeamlink
           if command -v logbeamlink; then echo "ERRO: ainda instalado"; exit 1; fi
           echo "removido"
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: LogBeamLink-fedora-fotos-${{ github.sha }}
+          name: LogBeamLink-${{ matrix.nome }}-fotos-${{ github.sha }}
           path: fotos/
           retention-days: 30
 
@@ -168,8 +195,9 @@ jobs:
             sleep 10
             if kill -0 $p 2>/dev/null; then echo "$l: a correr"; else echo "$l: FECHOU"; cat "fotos/arch-$l.log"; erro=1; fi
             DISPLAY=:99 import -window root "fotos/arch-$l.png"
-            kill $p 2>/dev/null; pkill -f 'logbeamlink --demonstracao' || true
+            pkill -f 'logbeamlink --demonstracao'; kill $p 2>/dev/null
             sleep 2
+            if pgrep -f 'logbeamlink --demonstracao'; then echo "ERRO: o programa não fechou"; erro=1; fi
           done
           ls -l fotos
           pacman -R --noconfirm logbeamlink

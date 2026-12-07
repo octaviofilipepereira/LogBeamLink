@@ -4,9 +4,9 @@
 # LogBeamLink as an RPM (Fedora, openSUSE), built from the code of the release on GitHub, with the same pieces as
 # the .deb: the program, the menu entry, the icons and the licences. The libraries it needs (GTK 4, ALSA) are found
 # by rpmbuild from the program itself; the colour emoji font (flags) and notify-send are recommended, as in the .deb.
-# Built and checked by .github/workflows/linux.yml.
-
-%global debug_package %{nil}
+# Built on the oldest Fedora still supported, so that it installs on the newer ones; rpmbuild strips the program and
+# keeps the debugging symbols in a separate -debuginfo package, which is not published.
+# Built and checked by .github/workflows/linux.yml (rpmlint with logbeamlink.rpmlintrc).
 
 Name:           logbeamlink
 Version:        1.2.0
@@ -29,17 +29,20 @@ Recommends:     (google-noto-color-emoji-fonts or noto-coloremoji-fonts)
 Recommends:     /usr/bin/notify-send
 
 %description
-LogBeamLink connects to the EchoLink® network from the computer's microphone and
-speaker: the station list with flags, favorites, alarms, new stations and history,
-the countries by continent and on a map, a dark display with the RX/TX levels, the
-receive quality and the QSO time, push-to-talk (hold, toggle or VOX), noise
-reduction and levelling of what is received, recording to WAV, an agenda of nets,
-a refusal list, chat, and an automatic proxy (the fastest) for Starlink, mobile
-internet or when the UDP ports can't be opened. The history can be saved as ADIF
-for any logging program. In Portuguese, English, Spanish and French.
+LogBeamLink connects to the EchoLink® network from the computer's
+microphone and speaker: the station list with flags, favorites, alarms,
+new stations and history, the countries by continent and on a map, a
+dark display with the RX/TX levels, the receive quality and the QSO
+time, push-to-talk (hold, toggle or VOX), noise reduction and the same
+volume for strong and weak stations, recording to WAV, an agenda of
+nets, a refusal list, chat, and an automatic proxy (the fastest) for
+Starlink, mobile internet or when the UDP ports can't be opened. The
+history can be saved as ADIF for any logging program. In Portuguese,
+English, Spanish and French.
 
-The engine comes from echolink-tui by KI6UIT. EchoLink® is a registered trademark
-of Synergenix Interactive, LLC; this project isn't affiliated with or endorsed by it.
+The engine comes from echolink-tui by KI6UIT. EchoLink® is a registered
+trademark of Synergenix Interactive, LLC; this project isn't affiliated
+with or endorsed by it.
 
 %prep
 %autosetup -n LogBeamLink-%{version}

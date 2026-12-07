@@ -12,8 +12,10 @@ pkgdesc="Client for the EchoLink® network"
 arch=('x86_64')
 url="https://logbeam.org/logbeamlink/"
 license=('GPL-3.0-or-later')
-depends=('alsa-lib' 'cairo' 'gcc-libs' 'glib2' 'glibc' 'gsm' 'gtk4' 'pango')
+depends=('alsa-lib' 'cairo' 'glib2' 'glibc' 'gsm' 'gtk4' 'hicolor-icon-theme' 'libgcc' 'pango')
 makedepends=('cargo')
+# Cargo.toml already strips the program: no -debug package
+options=('!debug')
 optdepends=('noto-fonts-emoji: country flags'
             'libnotify: desktop notifications')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/octaviofilipepereira/LogBeamLink/archive/refs/tags/v$pkgver.tar.gz")
