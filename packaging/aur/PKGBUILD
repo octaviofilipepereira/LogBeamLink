@@ -6,7 +6,7 @@
 # the program, the menu entry, the icons and the licences. Built and checked by .github/workflows/linux.yml.
 
 pkgname=logbeamlink
-pkgver=1.2.0
+pkgver=1.3.0
 pkgrel=1
 pkgdesc="Client for the EchoLink® network"
 arch=('x86_64')
@@ -16,6 +16,8 @@ depends=('alsa-lib' 'cairo' 'glib2' 'glibc' 'gsm' 'gtk4' 'hicolor-icon-theme' 'l
 makedepends=('cargo')
 # Cargo.toml already strips the program: no -debug package
 options=('!debug')
+# the network test when installing (UDP 5198 and 5199 from the EchoLink server), kept in /var/lib/logbeamlink
+install=logbeamlink.install
 optdepends=('noto-fonts-emoji: country flags'
             'libnotify: desktop notifications')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/octaviofilipepereira/LogBeamLink/archive/refs/tags/v$pkgver.tar.gz")

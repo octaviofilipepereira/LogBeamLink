@@ -6,10 +6,14 @@
 # by rpmbuild from the program itself; the colour emoji font (flags) and notify-send are recommended, as in the .deb.
 # Built on the oldest Fedora still supported, so that it installs on the newer ones; rpmbuild strips the program and
 # keeps the debugging symbols in a separate -debuginfo package, which is not published.
+# The network test when installing (UDP 5198 and 5199 from the EchoLink server), kept for the whole computer in
+# /var/lib/logbeamlink, as in the .deb: once per computer (an update doesn't repeat it), never in a chroot (where a
+# system is being installed; there the program does the test when it first opens), and it never makes the
+# installation fail. Removing the package takes the result away (it is a ghost file of the package).
 # Built and checked by .github/workflows/linux.yml (rpmlint with logbeamlink.rpmlintrc).
 
 Name:           logbeamlink
-Version:        1.2.0
+Version:        1.3.0
 Release:        1%{?dist}
 Summary:        Client for the EchoLink® network
 License:        GPL-3.0-or-later
@@ -59,6 +63,9 @@ install -D -m 644 packaging/org.logbeam.LogBeamLink.desktop %{buildroot}%{_datad
 for i in packaging/icons/hicolor/*/apps/logbeamlink.png; do
   install -D -m 644 "$i" "%{buildroot}%{_datadir}/${i#packaging/}"
 done
+# the result of the network test (written after installing, below)
+install -d %{buildroot}%{_sharedstatedir}/logbeamlink
+touch %{buildroot}%{_sharedstatedir}/logbeamlink/teste-rede
 
 %check
 export CARGO_HOME=%{_builddir}/cargo-home
@@ -66,13 +73,26 @@ export LOGBEAMLINK_FORMATO=rpm
 desktop-file-validate %{buildroot}%{_datadir}/applications/org.logbeam.LogBeamLink.desktop
 cargo test --release --locked
 
+%post
+if command -v systemd-detect-virt >/dev/null 2>&1 && systemd-detect-virt -q --chroot; then
+  echo "LogBeamLink network test: skipped in a chroot (the program does it when it first opens)"
+else
+  timeout 60 %{_bindir}/logbeamlink --teste-rede=instalacao || :
+fi
+
 %files
 %license LICENSE data/cty.dat.LICENSE
 %doc README.md
 %{_bindir}/logbeamlink
 %{_datadir}/applications/org.logbeam.LogBeamLink.desktop
 %{_datadir}/icons/hicolor/*/apps/logbeamlink.png
+%dir %{_sharedstatedir}/logbeamlink
+%ghost %{_sharedstatedir}/logbeamlink/teste-rede
 
 %changelog
+* Mon Dec 07 2026 Octávio Filipe Pereira Gonçalves CT7BFV <ct7bfv@gmail.com> - 1.3.0-1
+- LogBeamLink 1.3.0: Call CQ, the network test and the System tab in the settings.
+- The network test also runs when installing; its result is kept in /var/lib/logbeamlink.
+
 * Mon Dec 07 2026 Octávio Filipe Pereira Gonçalves CT7BFV <ct7bfv@gmail.com> - 1.2.0-1
 - First RPM of LogBeamLink 1.2.0, with the same pieces as the .deb.

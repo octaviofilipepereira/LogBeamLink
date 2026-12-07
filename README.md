@@ -181,7 +181,7 @@ sh tests/run-peer-test.sh
 `.deb` package, with the version from `Cargo.toml` (`1.0.0-rc1` in `Cargo.toml` gives `1.0.0~rc1` in the package):
 
 ```
-packaging/construir-deb.sh 1.2.0 dist
+packaging/construir-deb.sh 1.3.0 dist
 ```
 
 `.rpm` package (Fedora, openSUSE) and Arch Linux package, from the release code: [packaging/rpm/logbeamlink.spec](packaging/rpm/logbeamlink.spec) (`rpmbuild -ba`) and [packaging/aur/PKGBUILD](packaging/aur/PKGBUILD) (`makepkg -si`). [.github/workflows/linux.yml](.github/workflows/linux.yml) builds both, checks them (`rpmlint`, `namcap`) and tries them on clean systems.

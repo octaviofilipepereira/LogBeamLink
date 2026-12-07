@@ -5,7 +5,7 @@
 # computer in /var/lib/logbeamlink: once per computer (an update doesn't repeat it), never in a chroot (where a
 # system is being installed; there the program does the test when it first opens), and it never makes the
 # installation fail. Removing the package takes the result away.
-# Goes in with LogBeamLink 1.3.0 (install=logbeamlink.install in the PKGBUILD): 1.2.0 has no network test.
+# From LogBeamLink 1.3.0 on (install=logbeamlink.install in the PKGBUILD).
 
 post_install() {
   if command -v systemd-detect-virt >/dev/null 2>&1 && systemd-detect-virt -q --chroot; then
