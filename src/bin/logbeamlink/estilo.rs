@@ -34,9 +34,9 @@ pub const CSS: &str = r#"
 .nav .n-pais { font-weight: bold; }
 .nota { font-size: 9pt; }
 .lateral { background-color: alpha(@borders, 0.18); border-left: 1px solid @borders; }
-.ptt { min-width: 140px; min-height: 140px; border-radius: 9999px; border: 6px solid alpha(@borders, 0.9); background-image: none; background-color: #ffffff; padding: 0; box-shadow: none; }
-.ptt .p-txt { font-size: 18pt; font-weight: bold; color: #a8a8a8; }
-.ptt .p-dica { font-size: 8pt; color: #909090; }
+.ptt { min-width: 108px; min-height: 108px; border-radius: 9999px; border: 5px solid alpha(@borders, 0.9); background-image: none; background-color: #ffffff; padding: 0; box-shadow: none; }
+.ptt .p-txt { font-size: 15pt; font-weight: bold; color: #a8a8a8; }
+.ptt .p-dica { font-size: 7pt; color: #909090; }
 .ptt.pronto { border-color: #73d216; box-shadow: 0 2px 8px alpha(black, 0.15); }
 .ptt.pronto .p-txt { color: #3c8a00; }
 .ptt.tx { border-color: #fc4138; background-color: #fc4138; }

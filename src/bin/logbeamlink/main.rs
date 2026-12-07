@@ -63,8 +63,11 @@ const REFRESCA_DEPOIS: Duration = Duration::from_secs(20);
 const NOVA_DURANTE: Duration = Duration::from_secs(30 * 60);
 /// VOX: no transmitting this long after receiving ends (the speaker's sound in the microphone).
 const VOX_DEPOIS_RX: Duration = Duration::from_millis(600);
-/// Greatest height of the "At the station" box, in pixels (rc8: about 10 lines; more scroll).
-const NA_ALTURA: i32 = 260;
+/// Greatest height of the "At the station" box, in pixels (about 14 lines; more scroll).
+const NA_ALTURA: i32 = 340;
+/// Least height of the messages, in pixels (about 6 lines), so that a long "At the station" list does not leave
+/// them with two or three lines in a small window.
+const MSG_ALTURA: i32 = 120;
 
 thread_local! {
     /// The station we are connected to, for its mark in the list.
@@ -1538,21 +1541,26 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
     let b_ligar = gtk::Button::with_label(t("b_connect"));
     l1.append(&no);
     l1.append(&b_ligar);
-    let l2 = caixa(gtk::Orientation::Horizontal, 6);
-    l2.set_homogeneous(true);
+    // The talk button with the other buttons beside it (smaller than in 1.2.0, so that the messages have more room)
+    let botoes = caixa(gtk::Orientation::Vertical, 6);
+    botoes.set_hexpand(true);
+    botoes.set_valign(gtk::Align::Center);
     let b_desligar = gtk::Button::with_label(&format!("⏏  {}", t("b_disconnect")));
     let b_teste = gtk::Button::with_label(&format!("♪  {}", t("b_test")));
     b_teste.set_tooltip_text(Some(t("b_echotest")));
-    // Recording: a small round button beside the talk button (the time recorded shows in the display)
+    b_teste.set_hexpand(true);
+    // Recording: a small round button beside the audio test (the time recorded shows in the display)
     let b_gravar = gtk::Button::from_icon_name("media-record-symbolic");
     b_gravar.set_tooltip_text(Some(t("b_rec_tip")));
     b_gravar.add_css_class("circular");
     b_gravar.add_css_class("gravar");
-    b_gravar.set_valign(gtk::Align::End);
-    b_gravar.set_halign(gtk::Align::End);
+    b_gravar.set_valign(gtk::Align::Center);
     b_gravar.set_focusable(false);
-    l2.append(&b_desligar);
-    l2.append(&b_teste);
+    let l_teste = caixa(gtk::Orientation::Horizontal, 6);
+    l_teste.append(&b_teste);
+    l_teste.append(&b_gravar);
+    botoes.append(&b_desligar);
+    botoes.append(&l_teste);
     let ptt_caixa = caixa(gtk::Orientation::Vertical, 0);
     ptt_caixa.set_valign(gtk::Align::Center);
     let ptt_txt = gtk::Label::new(Some("PTT"));
@@ -1564,10 +1572,8 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
     let botao_ptt = gtk::Button::new();
     botao_ptt.set_child(Some(&ptt_caixa));
     botao_ptt.add_css_class("ptt");
-    botao_ptt.set_halign(gtk::Align::Center);
+    botao_ptt.set_valign(gtk::Align::Center);
     botao_ptt.set_focusable(false);
-    botao_ptt.set_margin_top(6);
-    botao_ptt.set_margin_bottom(6);
     // "At the station": the callsigns the connected node lists in its info text
     let na_caixa = gtk::Frame::new(None);
     let na_dentro = caixa(gtk::Orientation::Vertical, 4);
@@ -1603,7 +1609,7 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         .bottom_margin(6)
         .build();
     let moldura_msg = gtk::Frame::new(None);
-    moldura_msg.set_child(Some(&gtk::ScrolledWindow::builder().child(&registo).vexpand(true).build()));
+    moldura_msg.set_child(Some(&gtk::ScrolledWindow::builder().child(&registo).vexpand(true).min_content_height(MSG_ALTURA).build()));
     moldura_msg.set_vexpand(true);
     let l3 = caixa(gtk::Orientation::Horizontal, 6);
     let conversa = gtk::Entry::new();
@@ -1613,10 +1619,10 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
     b_enviar.add_css_class("suggested-action");
     l3.append(&conversa);
     l3.append(&b_enviar);
-    let ptt_linha = gtk::CenterBox::new();
-    ptt_linha.set_center_widget(Some(&botao_ptt));
-    ptt_linha.set_end_widget(Some(&b_gravar));
-    for w in [l1.upcast_ref::<gtk::Widget>(), l2.upcast_ref(), ptt_linha.upcast_ref(), na_caixa.upcast_ref(), moldura_msg.upcast_ref(), l3.upcast_ref()] {
+    let ptt_linha = caixa(gtk::Orientation::Horizontal, 8);
+    ptt_linha.append(&botao_ptt);
+    ptt_linha.append(&botoes);
+    for w in [l1.upcast_ref::<gtk::Widget>(), ptt_linha.upcast_ref(), na_caixa.upcast_ref(), moldura_msg.upcast_ref(), l3.upcast_ref()] {
         dentro.append(w);
     }
     lateral.append(&dentro);
