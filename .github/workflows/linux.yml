@@ -174,7 +174,8 @@ jobs:
       - name: Build with makepkg (with the tests)
         run: |
           install -d -o construtor /home/construtor/pacote
-          install -o construtor -m 644 packaging/aur/PKGBUILD /home/construtor/pacote/
+          # the PKGBUILD and what it names beside it (logbeamlink.install, from 1.3.0 on)
+          install -o construtor -m 644 packaging/aur/PKGBUILD packaging/aur/*.install /home/construtor/pacote/
           cd /home/construtor/pacote
           sudo -u construtor makepkg -s --noconfirm
           sudo -u construtor makepkg --printsrcinfo > .SRCINFO
@@ -223,4 +224,6 @@ jobs:
             dist/
             fotos/
             namcap.txt
+          # the .SRCINFO (for logbeamlink-arch and the AUR) starts with a dot
+          include-hidden-files: true
           retention-days: 30

@@ -5,17 +5,19 @@
 //! exported ADIF file), the Internet connection (direct, the fastest public proxy, or a proxy of the user's choice)
 //! and incoming calls, the sound (devices, volume, gain, noise reduction, levelling, tones), how to transmit (hold,
 //! toggle, VOX), the alarms and the refusal list, and the system (notifications on or off, the version check when
-//! the program opens). Saving writes the file it is given (readable only by the user:
+//! the program opens, the network test). Saving writes the file it is given (readable only by the user:
 //! ~/.config/logbeamlink/config.toml; the demonstration's own file in the temporary folder, so that a demonstration
 //! never changes the real settings, 1.1.0) and calls `guardado`.
 
 use crate::textos::{t, tf};
 use echolink::audio::{self, Shared};
 use echolink::config::{self, Config, ModoPtt};
+use echolink::rede::Resultado;
 use gtk::glib;
 use gtk::prelude::*;
 use std::cell::Cell;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -23,6 +25,8 @@ use std::time::Duration;
 thread_local! {
     /// The tab the window opens on (the demonstration, for the pictures).
     pub static SEPARADOR: Cell<u32> = const { Cell::new(0) };
+    /// The network test started as the window opens (the demonstration, for the pictures).
+    pub static TESTAR_REDE: Cell<bool> = const { Cell::new(false) };
 }
 
 fn rotulo(texto: &str) -> gtk::Label {
@@ -189,6 +193,8 @@ pub fn abre(
     ficheiro: PathBuf,
     guardado: impl Fn() + 'static,
 ) {
+    // the program is connected directly: its UDP ports are not free for the network test
+    let directo_a_correr = som.is_some() && actual.proxy.is_none();
     let janela = gtk::Window::builder().title(t("s_title")).transient_for(pai).modal(true).default_width(640).resizable(false).build();
     let caixa = gtk::Box::new(gtk::Orientation::Vertical, 10);
     caixa.set_margin_top(14);
@@ -386,6 +392,65 @@ pub fn abre(
     g.attach(&nota(t("s_notify_hint")), 0, 1, 1, 1);
     g.attach(&com_texto(&versoes, t("s_updates")), 0, 2, 1, 1);
     g.attach(&nota(t("s_updates_hint")), 0, 3, 1, 1);
+    // the network test: the result here; the direct connection blocked, the automatic proxy is chosen in the
+    // Internet connection tab
+    let b_rede = gtk::Button::with_label(t("s_net_button"));
+    b_rede.set_halign(gtk::Align::Start);
+    b_rede.set_margin_top(6);
+    let r_rede = gtk::Label::new(None);
+    r_rede.set_xalign(0.0);
+    r_rede.set_wrap(true);
+    r_rede.set_max_width_chars(64);
+    r_rede.set_width_chars(48);
+    r_rede.set_visible(false);
+    g.attach(&b_rede, 0, 4, 1, 1);
+    g.attach(&nota(t("s_net_hint")), 0, 5, 1, 1);
+    g.attach(&r_rede, 0, 6, 1, 1);
+    // asked for at the next opening (this program's direct connection holds the ports), and the result seen here
+    let testar_ao_abrir = Rc::new(Cell::new(false));
+    let rede_vista = Rc::new(Cell::new(0u64));
+    {
+        let (modo, testar_ao_abrir, rede_vista) = (modo.clone(), testar_ao_abrir.clone(), rede_vista.clone());
+        b_rede.connect_clicked(move |b| {
+            b.set_sensitive(false);
+            r_rede.set_text(t("nt_testing"));
+            r_rede.set_visible(true);
+            let rx = crate::teste_rede::em_fundo();
+            let (b, r_rede, modo, testar_ao_abrir, rede_vista) = (b.clone(), r_rede.clone(), modo.clone(), testar_ao_abrir.clone(), rede_vista.clone());
+            glib::timeout_add_local(Duration::from_millis(200), move || {
+                let r = match rx.try_recv() {
+                    Ok(r) => r,
+                    Err(std::sync::mpsc::TryRecvError::Empty) => return glib::ControlFlow::Continue,
+                    Err(_) => {
+                        b.set_sensitive(true);
+                        return glib::ControlFlow::Break;
+                    }
+                };
+                b.set_sensitive(true);
+                let mut texto = crate::teste_rede::texto(r.resultado);
+                match r.resultado {
+                    Resultado::Bloqueado { .. } if modo.selected() == 0 => {
+                        modo.set_selected(1);
+                        texto = format!("{texto} {}", t("nt_proxy_chosen"));
+                    }
+                    Resultado::Directo if modo.selected() != 0 => texto = format!("{texto} {}", t("nt_direct_possible")),
+                    Resultado::Ocupadas if directo_a_correr => {
+                        texto = t("nt_busy_self").to_string();
+                        testar_ao_abrir.set(true);
+                    }
+                    _ => {}
+                }
+                if r.resultado.conclusivo() {
+                    rede_vista.set(r.quando);
+                }
+                r_rede.set_text(&texto);
+                glib::ControlFlow::Break
+            });
+        });
+    }
+    if TESTAR_REDE.with(Cell::get) {
+        b_rede.emit_clicked();
+    }
     separador(&nb, t("s_system"), &g);
 
     nb.set_current_page(Some(SEPARADOR.with(Cell::get)));
@@ -475,6 +540,13 @@ pub fn abre(
             c.adif_modo = modos.get(modo_adif.selected() as usize).cloned().unwrap_or_default();
             c.notificacoes = notificacoes.is_active();
             c.procurar_versoes = versoes.is_active();
+            // the test seen here is not told again when the program opens; asked for, it is done before connecting
+            if rede_vista.get() > 0 {
+                c.rede_vista = rede_vista.get();
+            }
+            if testar_ao_abrir.get() {
+                c.testar_rede = true;
+            }
             match config::save_to(&ficheiro, &c) {
                 Ok(()) => {
                     janela.close();

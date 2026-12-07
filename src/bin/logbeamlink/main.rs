@@ -9,8 +9,9 @@
 //! 0.1.0~rc4: the ways to transmit (hold, toggle, VOX), alarms, new stations and the changes highlighted, the
 //! countries by continent and the countries contacted, the map, the agenda, recording to WAV, tones, the refusal
 //! list, the receive quality, and the history exported to ADIF.
-//! `--demonstracao[=ligado|historico|definicoes|acerca|paises|mapa|agenda|versao|procura]` shows example stations
-//! with no sound or network ("procura" only reads the version file on logbeam.org).
+//! `--demonstracao[=ligado|historico|definicoes|acerca|paises|mapa|agenda|versao|procura|rede|rede-proxy]` shows
+//! example stations with no sound or network ("procura" only reads the version file on logbeam.org; "rede" and the
+//! network test in the settings do the test for real). `--teste-rede[=instalacao]`: the installation's network test.
 //! Windows (CT7BFV, 06/12/2026): no console window, the restart after the settings starts a new process, and the
 //! notifications are the system's own (a toast). The letters one point bigger and the program's own flags font
 //! (letra.rs).
@@ -31,6 +32,7 @@ mod mapa;
 mod paises;
 mod paises_nomes;
 mod paises_tabela;
+mod teste_rede;
 mod textos;
 mod vigia;
 
@@ -272,13 +274,17 @@ struct Janela {
 const RECOMECO: &str = "LOGBEAMLINK_RECOMECO";
 
 fn main() -> glib::ExitCode {
+    let args: Vec<String> = std::env::args().collect();
+    // the installation's network test (packages, Windows installer): no window, no activity log
+    if let Some(modo) = args.iter().find_map(|a| a.strip_prefix("--teste-rede")) {
+        return teste_rede_instalacao(modo.trim_start_matches('=') == "instalacao");
+    }
     #[cfg(windows)]
     if std::env::var_os(RECOMECO).is_some() {
         unsafe { std::env::remove_var(RECOMECO) };
         std::thread::sleep(std::time::Duration::from_millis(1500));
     }
     echolink::log::init();
-    let args: Vec<String> = std::env::args().collect();
     let demo = args.iter().find_map(|a| a.strip_prefix("--demonstracao")).map(|r| r.trim_start_matches('=').to_string());
     let recomecar = Rc::new(Cell::new(false));
     // Not unique: a new start after the settings must not hand over to the window that is closing.
@@ -292,6 +298,27 @@ fn main() -> glib::ExitCode {
         recomeca(&args);
     }
     codigo
+}
+
+/// `--teste-rede[=instalacao]`: the network test, kept for the whole computer when it can be (root on Linux: the
+/// packages' installation) or else for the user (the Windows installer). With "instalacao" it is not done again
+/// when there is already a result for this computer (an update). It always ends well: an installation never fails
+/// because of it.
+fn teste_rede_instalacao(so_sem_resultado: bool) -> glib::ExitCode {
+    use echolink::rede;
+    // only the file it keeps the result in counts (as root, not root's own results)
+    let destino = rede::ficheiro_instalacao();
+    if so_sem_resultado && let Some(r) = rede::conclusivo_em(&destino) {
+        println!("LogBeamLink network test: already done ({})", r.resultado.descricao());
+        return glib::ExitCode::SUCCESS;
+    }
+    let r = rede::Registo::agora(rede::testa());
+    println!("LogBeamLink network test: {}", r.resultado.descricao());
+    match rede::grava(&destino, &r) {
+        Ok(()) => println!("kept in {}", destino.display()),
+        Err(e) => eprintln!("not kept in {}: {e:#}", destino.display()),
+    }
+    glib::ExitCode::SUCCESS
 }
 
 /// The sockets close on exec, so the new start can open the UDP ports again.
@@ -1119,14 +1146,7 @@ fn procura_versao(janela: &gtk::ApplicationWindow, registo: &gtk::TextView, avis
                 let primeira = v != avisada;
                 mostra_versao(&janela, &registo, &v, actualizacao::formato(), primeira);
                 if primeira && guardar {
-                    let guardada = config::load().and_then(|disco| match disco {
-                        Some(mut c) => {
-                            c.versao_avisada = v.clone();
-                            config::save(&c)
-                        }
-                        None => Ok(()),
-                    });
-                    if let Err(e) = guardada {
+                    if let Err(e) = config::actualiza(|c| c.versao_avisada = v.clone()) {
                         echolink::log!("version check: not saved: {e:#}");
                     }
                 }
@@ -2189,6 +2209,8 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         })
     };
     let mut qso_demo = None;
+    // a network test applied when opening, told once the window is ready
+    let mut aviso_rede = None;
     let sessao = match demo.as_deref() {
         Some(modo) => {
             let mut s = Session::demo(demo::config(), demo::estacoes());
@@ -2227,9 +2249,16 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
                 });
             }
             if let Some(separador) = modo.strip_prefix("definicoes") {
-                // "definicoes:N" opens on tab N (for the pictures)
-                definicoes::SEPARADOR.with(|s| s.set(separador.trim_start_matches(':').parse().unwrap_or(0)));
-                definicoes::abre(&janela, demo::config(), false, None, demo::ficheiro_definicoes(), || {});
+                // "definicoes:N" opens on tab N (for the pictures); "definicoes:N:rede" with the direct connection
+                // chosen and the network test started (for real)
+                let mut partes = separador.trim_start_matches(':').split(':');
+                definicoes::SEPARADOR.with(|s| s.set(partes.next().and_then(|n| n.parse().ok()).unwrap_or(0)));
+                let mut cfg = demo::config();
+                if partes.next() == Some("rede") {
+                    definicoes::TESTAR_REDE.with(|s| s.set(true));
+                    cfg.proxy = None;
+                }
+                definicoes::abre(&janela, cfg, false, None, demo::ficheiro_definicoes(), || {});
             }
             if modo == "acerca" {
                 acerca(&janela);
@@ -2237,16 +2266,36 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
             Some(s)
         }
         None => match config::load() {
-            Ok(Some(cfg)) if cfg.complete() => match iniciar(cfg) {
-                Ok(s) => Some(s),
-                Err(texto) => {
-                    erro_dialogo(&janela, &texto);
+            Ok(Some(mut cfg)) if cfg.complete() => match teste_rede::ao_abrir(&mut cfg) {
+                // the network test before connecting (the direct connection would hold the UDP ports); then the
+                // program starts again
+                teste_rede::AoAbrir::Testar => {
+                    let (janela2, recomecar) = (janela.clone(), recomecar.clone());
+                    teste_rede::antes_de_ligar(&janela, true, move || {
+                        recomecar.set(true);
+                        janela2.close();
+                    });
                     None
+                }
+                teste_rede::AoAbrir::Ligar(aviso) => {
+                    aviso_rede = aviso;
+                    match iniciar(cfg) {
+                        Ok(s) => Some(s),
+                        Err(texto) => {
+                            erro_dialogo(&janela, &texto);
+                            None
+                        }
+                    }
                 }
             },
             outro => {
                 if let Err(e) = &outro {
                     erro_dialogo(&janela, &tf("e_settings", &[("detail", &format!("{e:#}"))]));
+                }
+                // the first time, the network test while the settings are filled in (nothing holds the UDP ports
+                // yet); its result is applied when the program opens with them
+                if echolink::rede::ultimo().is_none() {
+                    drop(teste_rede::em_fundo());
                 }
                 let actual = outro.ok().flatten().unwrap_or_else(Config::blank);
                 let (janela2, recomecar) = (janela.clone(), recomecar.clone());
@@ -2269,8 +2318,20 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         }
         // "procura": the real check on logbeam.org, without keeping anything
         (Some("procura"), _) => procura_versao(&janela, &j.registo, String::new(), false),
+        // "rede": the network test before connecting, for real, without changing the settings; "rede-proxy": what the
+        // opening tells when the test turned on the automatic proxy (for the pictures)
+        (Some("rede"), _) => teste_rede::antes_de_ligar(&janela, false, || {}),
+        (Some("rede-proxy"), _) => teste_rede::mostra(
+            &janela,
+            &j.registo,
+            echolink::rede::Resultado::Bloqueado { audio: false, controlo: false },
+            teste_rede::Aviso::ProxyLigado,
+        ),
         (None, Some(s)) if s.cfg.procurar_versoes => procura_versao(&janela, &j.registo, s.cfg.versao_avisada.clone(), true),
         _ => {}
+    }
+    if let (Some((r, aviso)), Some(_)) = (aviso_rede, &sessao) {
+        teste_rede::mostra(&janela, &j.registo, r, aviso);
     }
     let historico = if demo.is_some() { demo::historico() } else { historico::le() };
     enche_historico(&j.lista_h, &historico);

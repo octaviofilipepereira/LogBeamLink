@@ -12,6 +12,7 @@ pub mod msg;
 pub mod net;
 pub mod proxy;
 pub mod qso;
+pub mod rede;
 pub mod rtp;
 pub mod session;
 

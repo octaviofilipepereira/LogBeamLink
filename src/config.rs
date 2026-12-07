@@ -161,6 +161,14 @@ pub struct Config {
     /// The newest version already told in a window; the next openings tell it only in the messages.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub versao_avisada: String,
+    /// When the newest network test already applied was made (seconds since 1970; 0 = none yet): a newer one, from
+    /// the installation or the settings, is applied once when the program opens (rede.rs).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub rede_vista: u64,
+    /// Do the network test at the next opening, before connecting (asked in Settings → System while the direct
+    /// connection holds the UDP ports).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub testar_rede: bool,
 }
 
 impl Config {
@@ -189,6 +197,8 @@ impl Config {
             notificacoes: true,
             procurar_versoes: true,
             versao_avisada: String::new(),
+            rede_vista: 0,
+            testar_rede: false,
         }
     }
 
@@ -227,6 +237,10 @@ fn default_servers() -> Vec<String> {
 
 fn yes() -> bool {
     true
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 fn one() -> f32 {
@@ -288,6 +302,18 @@ pub fn load() -> Result<Option<Config>> {
     Ok(Some(c))
 }
 
+/// Changes the saved settings as they are in the file (never with LOGBEAMLINK_PASSWORD in place of the password),
+/// for what the program keeps by itself (the version told, the network test). Nothing when there are none yet.
+pub fn actualiza(muda: impl FnOnce(&mut Config)) -> Result<()> {
+    let p = path();
+    if !p.exists() {
+        return Ok(());
+    }
+    let mut c = read(&p)?;
+    muda(&mut c);
+    save(&c)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -304,6 +330,8 @@ mod tests {
         assert_eq!(c.servers, default_servers());
         // settings from before the System tab: notifications and the version check on
         assert!(c.notificacoes && c.procurar_versoes && c.versao_avisada.is_empty());
+        // and before the network test: none applied, none asked for
+        assert!(c.rede_vista == 0 && !c.testar_rede);
     }
 
     #[test]
@@ -327,6 +355,8 @@ mod tests {
         c.notificacoes = false;
         c.procurar_versoes = false;
         c.versao_avisada = "1.3.0".into();
+        c.rede_vista = 1_765_100_000;
+        c.testar_rede = true;
         let back: Config = toml::from_str(&toml::to_string(&c).unwrap()).unwrap();
         assert_eq!(back, c);
         assert!(back.complete());

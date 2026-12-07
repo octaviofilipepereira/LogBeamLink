@@ -3,8 +3,8 @@
 ; Licença GPL v3 (https://www.gnu.org/licenses/gpl-3.0.pt-br.html | https://www.gnu.org/licenses/gpl-3.0.html.en)
 ; LogBeamLink for Windows: the installer (Inno Setup 6). It installs for the user who runs it, with no
 ; administrator rights, in %LOCALAPPDATA%\Programs\LogBeamLink; the Start menu shortcut carries the program's
-; AppUserModelID, so its notifications show under its name. The settings, the history and the recordings stay
-; when the program is removed.
+; AppUserModelID, so its notifications show under its name. At the end, the network test (once per computer). The
+; settings, the history, the recordings and the network test's result stay when the program is removed.
 ; Usage: iscc /DVersao=1.0.0 /DVersaoNum=1.0.0.0 /DPasta=..\..\dist\LogBeamLink logbeamlink.iss
 
 #ifndef Versao
@@ -71,5 +71,15 @@ Source: "{#Pasta}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs crea
 Name: "{autoprograms}\LogBeamLink"; Filename: "{app}\bin\logbeamlink.exe"; WorkingDir: "{app}\bin"; AppUserModelID: "org.logbeam.LogBeamLink"
 Name: "{autodesktop}\LogBeamLink"; Filename: "{app}\bin\logbeamlink.exe"; WorkingDir: "{app}\bin"; AppUserModelID: "org.logbeam.LogBeamLink"; Tasks: desktopicon
 
+[CustomMessages]
+pt.TesteRede=A testar a ligação à rede EchoLink (portas UDP 5198 e 5199)...
+en.TesteRede=Testing the connection to the EchoLink network (UDP ports 5198 and 5199)...
+es.TesteRede=Probando la conexión a la red EchoLink (puertos UDP 5198 y 5199)...
+fr.TesteRede=Test de la connexion au réseau EchoLink (ports UDP 5198 et 5199)...
+
 [Run]
+; the network test (UDP 5198 and 5199 from the EchoLink server), also in a silent installation; once per computer
+; (an update doesn't repeat it), kept for the user in %LOCALAPPDATA%\logbeamlink\teste-rede and applied when the
+; program opens. It never makes the installation fail.
+Filename: "{app}\bin\logbeamlink.exe"; Parameters: "--teste-rede=instalacao"; StatusMsg: "{cm:TesteRede}"; Flags: runhidden waituntilterminated
 Filename: "{app}\bin\logbeamlink.exe"; Description: "{cm:LaunchProgram,LogBeamLink}"; Flags: nowait postinstall skipifsilent

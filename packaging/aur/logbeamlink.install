@@ -1,0 +1,24 @@
+# Code & Powered by: Octávio Filipe Pereira Gonçalves / CT7BFV
+# © 2026 Octávio Filipe Pereira Gonçalves — Todos os direitos reservados
+# Licença GPL v3 (https://www.gnu.org/licenses/gpl-3.0.pt-br.html | https://www.gnu.org/licenses/gpl-3.0.html.en)
+# LogBeamLink: the network test when installing (UDP 5198 and 5199 from the EchoLink server), kept for the whole
+# computer in /var/lib/logbeamlink: once per computer (an update doesn't repeat it), never in a chroot (where a
+# system is being installed; there the program does the test when it first opens), and it never makes the
+# installation fail. Removing the package takes the result away.
+# Goes in with LogBeamLink 1.3.0 (install=logbeamlink.install in the PKGBUILD): 1.2.0 has no network test.
+
+post_install() {
+  if command -v systemd-detect-virt >/dev/null 2>&1 && systemd-detect-virt -q --chroot; then
+    echo "LogBeamLink network test: skipped in a chroot (the program does it when it first opens)"
+    return 0
+  fi
+  timeout 60 /usr/bin/logbeamlink --teste-rede=instalacao || true
+}
+
+post_upgrade() {
+  post_install
+}
+
+post_remove() {
+  rm -rf /var/lib/logbeamlink
+}

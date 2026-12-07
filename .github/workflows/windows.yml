@@ -124,6 +124,10 @@ jobs:
           $atalho = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\LogBeamLink.lnk"
           "atalho do menu Iniciar: $(Test-Path $atalho)"
           if (-not (Test-Path $atalho)) { $erros += 'atalho' }
+          # the installer's network test: its result kept for the user
+          $rede = "$env:LOCALAPPDATA\logbeamlink\teste-rede"
+          "teste de rede da instalação: $(Test-Path $rede)"
+          if (Test-Path $rede) { Get-Content $rede | Where-Object { $_ -notmatch '^maquina=' } } else { $erros += 'teste de rede'; Get-Content instalar.log -Tail 20 }
           packaging/windows/fotografa.ps1 -Programa $exe -Saida fotos-instalado
           if ($LASTEXITCODE) { $erros += 'fotografias' }
           packaging/windows/ensaia.ps1 -Programa $exe -Codigo src\bin\logbeamlink\main.rs -Saida fotos-ensaios

@@ -495,10 +495,10 @@ const TEXTOS: &[(&str, [&str; 4])] = &[
         "Pour l’installer, téléchargez le nouveau .rpm sur la page de LogBeamLink et installez-le avec dnf (Fedora) ou zypper (openSUSE), comme la première fois.",
     ]),
     ("up_how_aur", [
-        "Para a instalar, actualize pelo gestor do AUR ou com o PKGBUILD novo (makepkg -si), como da primeira vez.",
-        "To install it, update through your AUR helper or with the new PKGBUILD (makepkg -si), as the first time.",
-        "Para instalarla, actualice con su gestor de AUR o con el PKGBUILD nuevo (makepkg -si), como la primera vez.",
-        "Pour l’installer, mettez à jour avec votre assistant AUR ou avec le nouveau PKGBUILD (makepkg -si), comme la première fois.",
+        "Para a instalar, execute «git pull && makepkg -si» na pasta do logbeamlink-arch, como da primeira vez.",
+        "To install it, run “git pull && makepkg -si” in the logbeamlink-arch folder, as the first time.",
+        "Para instalarla, ejecute «git pull && makepkg -si» en la carpeta de logbeamlink-arch, como la primera vez.",
+        "Pour l’installer, lancez « git pull && makepkg -si » dans le dossier logbeamlink-arch, comme la première fois.",
     ]),
     ("up_how_win", [
         "Para a instalar, descarregue o instalador novo na página do LogBeamLink e abra-o.",
@@ -513,6 +513,84 @@ const TEXTOS: &[(&str, [&str; 4])] = &[
         "Pour l’installer, compilez-la à partir du nouveau code, comme la première fois.",
     ]),
     ("up_page", ["Abrir a página", "Open the page", "Abrir la página", "Ouvrir la page"]),
+    // the network test (Settings → System, the installation, the opening)
+    ("s_net", ["Teste de rede", "Network test", "Prueba de red", "Test du réseau"]),
+    ("s_net_button", ["Testar a rede agora", "Test the network now", "Probar la red ahora", "Tester le réseau maintenant"]),
+    ("s_net_hint", [
+        "Pede ao servidor do EchoLink que envie um pacote para as portas UDP 5198 e 5199 deste computador: mostra se as outras estações chegam cá directamente ou se é preciso um proxy. Também é feito na instalação.",
+        "Asks the EchoLink server to send a packet to UDP ports 5198 and 5199 of this computer: it shows whether other stations reach it directly or a proxy is needed. It is also done when installing.",
+        "Pide al servidor de EchoLink que envíe un paquete a los puertos UDP 5198 y 5199 de este ordenador: muestra si las otras estaciones llegan directamente o si hace falta un proxy. También se hace en la instalación.",
+        "Demande au serveur EchoLink d’envoyer un paquet aux ports UDP 5198 et 5199 de cet ordinateur : il montre si les autres stations l’atteignent directement ou s’il faut un proxy. Il est aussi fait à l’installation.",
+    ]),
+    ("nt_testing", ["A testar a rede…", "Testing the network…", "Probando la red…", "Test du réseau en cours…"]),
+    ("nt_testing_start", [
+        "A testar a rede antes de ligar (portas UDP 5198 e 5199)…",
+        "Testing the network before connecting (UDP ports 5198 and 5199)…",
+        "Probando la red antes de conectar (puertos UDP 5198 y 5199)…",
+        "Test du réseau avant la connexion (ports UDP 5198 et 5199)…",
+    ]),
+    ("nt_direct", [
+        "As portas UDP 5198 e 5199 recebem ligações da Internet: a ligação directa funciona.",
+        "UDP ports 5198 and 5199 receive connections from the Internet: the direct connection works.",
+        "Los puertos UDP 5198 y 5199 reciben conexiones de Internet: la conexión directa funciona.",
+        "Les ports UDP 5198 et 5199 reçoivent les connexions d’Internet : la connexion directe fonctionne.",
+    ]),
+    ("nt_direct_possible", [
+        "Se quiser, pode passar à ligação directa no separador «Ligação à Internet».",
+        "If you like, you can switch to the direct connection in the “Internet connection” tab.",
+        "Si lo desea, puede pasar a la conexión directa en la pestaña «Conexión a Internet».",
+        "Si vous le souhaitez, vous pouvez passer à la connexion directe dans l’onglet « Connexion Internet ».",
+    ]),
+    ("nt_blocked_both", [
+        "As portas UDP 5198 e 5199 não receberam o teste: as outras estações não chegam a este computador directamente (router sem as portas encaminhadas, firewall, Starlink ou internet móvel).",
+        "UDP ports 5198 and 5199 did not receive the test: other stations don’t reach this computer directly (a router without the ports forwarded, a firewall, Starlink or mobile Internet).",
+        "Los puertos UDP 5198 y 5199 no recibieron la prueba: las otras estaciones no llegan directamente a este ordenador (router sin los puertos redirigidos, cortafuegos, Starlink o internet móvil).",
+        "Les ports UDP 5198 et 5199 n’ont pas reçu le test : les autres stations n’atteignent pas cet ordinateur directement (routeur sans redirection des ports, pare-feu, Starlink ou Internet mobile).",
+    ]),
+    ("nt_blocked_one", [
+        "A porta UDP {port} não recebeu o teste: as outras estações não chegam a este computador directamente (router sem a porta encaminhada, firewall, Starlink ou internet móvel).",
+        "UDP port {port} did not receive the test: other stations don’t reach this computer directly (a router without the port forwarded, a firewall, Starlink or mobile Internet).",
+        "El puerto UDP {port} no recibió la prueba: las otras estaciones no llegan directamente a este ordenador (router sin el puerto redirigido, cortafuegos, Starlink o internet móvil).",
+        "Le port UDP {port} n’a pas reçu le test : les autres stations n’atteignent pas cet ordinateur directement (routeur sans redirection du port, pare-feu, Starlink ou Internet mobile).",
+    ]),
+    ("nt_proxy_on", [
+        "Foi ligado o proxy automático; pode mudá-lo em Definições → Ligação à Internet.",
+        "The automatic proxy was turned on; you can change it in Settings → Internet connection.",
+        "Se activó el proxy automático; puede cambiarlo en Ajustes → Conexión a Internet.",
+        "Le proxy automatique a été activé ; vous pouvez le changer dans Paramètres → Connexion Internet.",
+    ]),
+    ("nt_proxy_chosen", [
+        "Foi escolhido o proxy automático no separador «Ligação à Internet»; guarde para o aplicar.",
+        "The automatic proxy was chosen in the “Internet connection” tab; save to apply it.",
+        "Se eligió el proxy automático en la pestaña «Conexión a Internet»; guarde para aplicarlo.",
+        "Le proxy automatique a été choisi dans l’onglet « Connexion Internet » ; enregistrez pour l’appliquer.",
+    ]),
+    ("nt_proxy_kept", ["O proxy escolhido mantém-se.", "The chosen proxy stays.", "El proxy elegido se mantiene.", "Le proxy choisi est conservé."]),
+    ("nt_busy_self", [
+        "As portas UDP 5198 e 5199 estão em uso pela ligação directa do LogBeamLink. Ao guardar, o LogBeamLink recomeça e faz o teste antes de se ligar.",
+        "UDP ports 5198 and 5199 are in use by LogBeamLink’s direct connection. When you save, LogBeamLink starts again and does the test before connecting.",
+        "Los puertos UDP 5198 y 5199 están en uso por la conexión directa de LogBeamLink. Al guardar, LogBeamLink se reinicia y hace la prueba antes de conectarse.",
+        "Les ports UDP 5198 et 5199 sont utilisés par la connexion directe de LogBeamLink. À l’enregistrement, LogBeamLink redémarre et fait le test avant de se connecter.",
+    ]),
+    ("nt_busy", [
+        "As portas UDP 5198 e 5199 estão em uso por outro programa (outro programa de EchoLink?). Feche-o e tente de novo.",
+        "UDP ports 5198 and 5199 are in use by another program (another EchoLink program?). Close it and try again.",
+        "Los puertos UDP 5198 y 5199 están en uso por otro programa (¿otro programa de EchoLink?). Ciérrelo e inténtelo de nuevo.",
+        "Les ports UDP 5198 et 5199 sont utilisés par un autre programme (un autre programme EchoLink ?). Fermez-le et réessayez.",
+    ]),
+    ("nt_no_net", [
+        "Não foi possível falar com o servidor do EchoLink (sem Internet?); o teste não foi feito.",
+        "Could not reach the EchoLink server (no Internet?); the test was not done.",
+        "No se pudo contactar con el servidor de EchoLink (¿sin Internet?); la prueba no se hizo.",
+        "Impossible de joindre le serveur EchoLink (pas d’Internet ?) ; le test n’a pas été fait.",
+    ]),
+    ("nt_no_service", [
+        "O servidor do EchoLink não fez o teste desta vez; tente mais tarde.",
+        "The EchoLink server did not do the test this time; try again later.",
+        "El servidor de EchoLink no hizo la prueba esta vez; inténtelo más tarde.",
+        "Le serveur EchoLink n’a pas fait le test cette fois ; réessayez plus tard.",
+    ]),
+    ("nt_continue", ["Continuar", "Continue", "Continuar", "Continuer"]),
 ];
 
 /// The session's language: 0 pt, 1 en, 2 es, 3 fr. The environment first (Linux); without it (Windows), the

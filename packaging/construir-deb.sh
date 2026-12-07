@@ -62,6 +62,31 @@ Description: Client for the EchoLink® network
  trademark of Synergenix Interactive, LLC; this project isn't affiliated with or
  endorsed by it.
 EOF
+# The network test when installing (UDP 5198 and 5199 from the EchoLink server), kept for the whole computer in
+# /var/lib/logbeamlink: once per computer (an update doesn't repeat it), never in a chroot (where the LogBeamOS image
+# is built; there the program does the test when it first opens), and it never makes the installation fail. The
+# purge takes the result away.
+cat > "$P/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    if command -v ischroot >/dev/null 2>&1 && ischroot; then
+        echo "LogBeamLink network test: skipped in a chroot (the program does it when it first opens)"
+    else
+        timeout 60 /usr/bin/logbeamlink --teste-rede=instalacao || true
+    fi
+fi
+exit 0
+EOF
+cat > "$P/DEBIAN/postrm" <<'EOF'
+#!/bin/sh
+set -e
+if [ "$1" = purge ]; then
+    rm -rf /var/lib/logbeamlink
+fi
+exit 0
+EOF
+chmod 755 "$P/DEBIAN/postinst" "$P/DEBIAN/postrm"
 mkdir -p "$SAI"
 D="$SAI/logbeamlink_${VER}_${ARQ}.deb"
 dpkg-deb --root-owner-group -Zxz --build "$P" "$D" >/dev/null
