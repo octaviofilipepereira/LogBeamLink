@@ -163,10 +163,13 @@ fn so_indicativo(indicativo: &str) -> String {
     json!({ "callsign": indicativo.trim().to_uppercase() }).to_string()
 }
 
-/// Starts the call. An error the server writes in the answer is told too (the official program only tells a
-/// request that fails).
+/// Starts the call. What is sent goes to the activity log, beside the answer (the password goes in a header, never
+/// in it). An error the server writes in the answer is told too (the official program only tells a request that
+/// fails).
 pub fn regista(senha: &str, p: &Pedido) -> Result<(), String> {
-    let texto = envia("register", &p.indicativo, senha, &p.corpo())?;
+    let corpo = p.corpo();
+    crate::log!("Call CQ register, sent: {corpo}");
+    let texto = envia("register", &p.indicativo, senha, &corpo)?;
     match le_resposta(&texto) {
         Resposta::Erro(e) if e != "Parse error" => Err(e),
         _ => Ok(()),
