@@ -107,16 +107,16 @@ LogBeamLink connects the computer to the EchoLink® network with the microphone 
 
 ### Arch Linux
 
-- **Requirements:** Arch Linux (`x86_64`) with `base-devel`. Tested on a clean Arch Linux.
-- **Installation:** LogBeamLink is built on the computer from the release code, with the project's [PKGBUILD](packaging/aur/PKGBUILD); `makepkg` checks the SHA-256 of the code before building it. In an empty folder:
+- **Requirements:** Arch Linux (`x86_64`) with `base-devel` and `git`. Tested on a clean Arch Linux.
+- **Installation:** LogBeamLink is built on the computer from the release code, with the PKGBUILD of the [logbeamlink-arch](https://github.com/octaviofilipepereira/logbeamlink-arch) repository, the same way an AUR helper does it; `makepkg` checks the SHA-256 of the code before building it:
   ```
-  curl -LO https://raw.githubusercontent.com/octaviofilipepereira/LogBeamLink/main/packaging/aur/PKGBUILD
-  makepkg -si
+  git clone https://github.com/octaviofilipepereira/logbeamlink-arch.git
+  cd logbeamlink-arch && makepkg -si
   ```
-- **Update:** repeat the same steps in an empty folder.
+- **Update:** in the same folder, `git pull && makepkg -si`.
 - **Remove:** `sudo pacman -R logbeamlink`. The settings, the history and the activity log stay in the same folders as on Ubuntu.
 
-The package in the AUR comes later.
+The package in the AUR comes later; logbeamlink-arch holds the same files it will have.
 
 ### On LogBeamOS
 
@@ -145,7 +145,8 @@ LogBeamLink comes with LogBeamOS, from LogBeamOS Update 1.0.0-6: it arrives and 
 
 ## Privacy
 
-- LogBeamLink connects only to the EchoLink® servers (directory and public proxy list), to the chosen proxy and to the stations. It sends no data to LogBeam or to third parties.
+- LogBeamLink connects only to the EchoLink® servers (directory, public proxy list and, for the network test, www.echolink.org), to the chosen proxy and to the stations. When it opens, it also reads the version file on logbeam.org: it sends only the program's name and version, and this can be turned off in Settings → System. It sends no other data to LogBeam or to third parties.
+- The network test (when installing, at the first opening and in Settings → System) asks www.echolink.org to send one packet to UDP ports 5198 and 5199. Its result stays on the computer: `/var/lib/logbeamlink/teste-rede` or `~/.local/state/logbeamlink/teste-rede` (on Windows, `%LOCALAPPDATA%\logbeamlink\teste-rede`).
 - The EchoLink password is kept in `~/.config/logbeamlink/config.toml` (on Windows, in `%APPDATA%\logbeamlink\config.toml`), readable only by the user. It goes to the directory encrypted (RSA, as in the official program), never in clear.
 - The activity log (`~/.local/state/logbeamlink/activity.log`; on Windows, `%LOCALAPPDATA%\logbeamlink\activity.log`) stays on the computer. If you attach it to a bug report, remove anything you don't want to make public.
 
