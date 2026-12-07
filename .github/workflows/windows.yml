@@ -10,7 +10,7 @@ name: Windows
 on:
   push:
     branches: [unstable]
-    paths-ignore: ['**.md', 'docs/**']
+    paths-ignore: ['**.md', 'docs/**', 'packaging/rpm/**', 'packaging/aur/**', '.github/workflows/linux.yml']
   workflow_dispatch:
 
 permissions:

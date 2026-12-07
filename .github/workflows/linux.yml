@@ -1,0 +1,187 @@
+# Code & Powered by: Octávio Filipe Pereira Gonçalves / CT7BFV
+# © 2026 Octávio Filipe Pereira Gonçalves — Todos os direitos reservados
+# Licença GPL v3 (https://www.gnu.org/licenses/gpl-3.0.pt-br.html | https://www.gnu.org/licenses/gpl-3.0.html.en)
+# LogBeamLink for Fedora (RPM) and Arch Linux (AUR), from the code of the release on GitHub named in
+# packaging/rpm/logbeamlink.spec and packaging/aur/PKGBUILD: builds each package (with the tests), checks it
+# (rpmlint, namcap), installs it on a clean system, takes pictures of the window in the 4 languages (demonstration
+# mode, on a virtual screen) and removes it again. The packages, the .SRCINFO and the pictures are kept as artifacts.
+# Nothing is published from here.
+name: Linux (RPM e AUR)
+
+on:
+  push:
+    branches: [unstable]
+    paths: ['packaging/rpm/**', 'packaging/aur/**', '.github/workflows/linux.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fedora:
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora:latest
+    timeout-minutes: 60
+    steps:
+      - name: Tools
+        run: dnf -y install rpm-build rpmdevtools rpmlint cargo rust gcc gtk4-devel alsa-lib-devel gsm-devel desktop-file-utils git-core
+
+      - uses: actions/checkout@v7
+
+      - name: Versions
+        run: |
+          cat /etc/fedora-release
+          rustc --version
+          cargo --version
+          echo "gtk4 $(pkg-config --modversion gtk4)"
+
+      - name: Source (the release on GitHub), the same as the PKGBUILD's
+        run: |
+          rpmdev-setuptree
+          cp packaging/rpm/logbeamlink.spec ~/rpmbuild/SPECS/
+          spectool -g -R ~/rpmbuild/SPECS/logbeamlink.spec
+          ls -l ~/rpmbuild/SOURCES
+          A=$(sha256sum ~/rpmbuild/SOURCES/LogBeamLink-*.tar.gz | cut -d' ' -f1)
+          B=$(sed -n "s/^sha256sums=('\(.*\)')$/\1/p" packaging/aur/PKGBUILD)
+          echo "spec: $A"; echo "PKGBUILD: $B"
+          [ "$A" = "$B" ] || { echo "ERRO: o código da release não confere com o PKGBUILD"; exit 1; }
+
+      - name: Build (with the tests)
+        run: rpmbuild -ba ~/rpmbuild/SPECS/logbeamlink.spec
+
+      - name: Check
+        run: |
+          mkdir -p dist
+          cp ~/rpmbuild/RPMS/x86_64/logbeamlink-*.rpm ~/rpmbuild/SRPMS/logbeamlink-*.src.rpm dist/
+          cd dist
+          for f in *.rpm; do sha256sum "$f" > "$f.sha256"; done
+          ls -l
+          rpm -qip logbeamlink-*.x86_64.rpm
+          echo "=== Requires"; rpm -qp --requires logbeamlink-*.x86_64.rpm
+          echo "=== Recommends"; rpm -qp --recommends logbeamlink-*.x86_64.rpm
+          echo "=== Files"; rpm -qlp logbeamlink-*.x86_64.rpm
+          echo "=== rpmlint"; rpmlint ~/rpmbuild/SPECS/logbeamlink.spec *.rpm | tee ../rpmlint.txt || true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LogBeamLink-fedora-${{ github.sha }}
+          path: |
+            dist/
+            rpmlint.txt
+          retention-days: 30
+
+  fedora-ensaio:
+    needs: fedora
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora:latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: LogBeamLink-fedora-${{ github.sha }}
+
+      - name: Install on a clean Fedora
+        run: |
+          dnf -y install ./dist/logbeamlink-*.x86_64.rpm
+          rpm -q logbeamlink
+          command -v logbeamlink
+          desktop-file-validate /usr/share/applications/org.logbeam.LogBeamLink.desktop 2>/dev/null || true
+          ls /usr/share/icons/hicolor/*/apps/logbeamlink.png
+
+      - name: Pictures in the 4 languages
+        run: |
+          dnf -y install xorg-x11-server-Xvfb ImageMagick dbus-daemon google-noto-sans-fonts google-noto-color-emoji-fonts adwaita-icon-theme
+          mkdir -p fotos
+          Xvfb :99 -screen 0 1400x900x24 >/dev/null 2>&1 &
+          sleep 2
+          erro=0
+          for l in pt_PT en_GB es_ES fr_FR; do
+            DISPLAY=:99 LANG=$l.UTF-8 GDK_BACKEND=x11 GSK_RENDERER=cairo dbus-run-session -- logbeamlink --demonstracao > "fotos/fedora-$l.log" 2>&1 &
+            p=$!
+            sleep 10
+            if kill -0 $p 2>/dev/null; then echo "$l: a correr"; else echo "$l: FECHOU"; cat "fotos/fedora-$l.log"; erro=1; fi
+            DISPLAY=:99 import -window root "fotos/fedora-$l.png"
+            kill $p 2>/dev/null; pkill -f 'logbeamlink --demonstracao' || true
+            sleep 2
+          done
+          ls -l fotos
+          exit $erro
+
+      - name: Remove
+        run: |
+          dnf -y remove logbeamlink
+          if command -v logbeamlink; then echo "ERRO: ainda instalado"; exit 1; fi
+          echo "removido"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: LogBeamLink-fedora-fotos-${{ github.sha }}
+          path: fotos/
+          retention-days: 30
+
+  arch:
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    timeout-minutes: 60
+    steps:
+      - name: Tools
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git namcap sudo
+          useradd -m construtor
+          echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor
+
+      - uses: actions/checkout@v7
+
+      - name: Build with makepkg (with the tests)
+        run: |
+          install -d -o construtor /home/construtor/pacote
+          install -o construtor -m 644 packaging/aur/PKGBUILD /home/construtor/pacote/
+          cd /home/construtor/pacote
+          sudo -u construtor makepkg -s --noconfirm
+          sudo -u construtor makepkg --printsrcinfo > .SRCINFO
+          cat .SRCINFO
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp logbeamlink-*.pkg.tar.zst .SRCINFO "$GITHUB_WORKSPACE/dist/"
+          cd "$GITHUB_WORKSPACE/dist"
+          for f in *.pkg.tar.zst; do sha256sum "$f" > "$f.sha256"; done
+          ls -l
+
+      - name: Check (namcap)
+        run: |
+          namcap packaging/aur/PKGBUILD | tee namcap.txt
+          namcap dist/logbeamlink-*.pkg.tar.zst | tee -a namcap.txt
+          pacman -Qip dist/logbeamlink-*.pkg.tar.zst
+
+      - name: Install, pictures in the 4 languages, remove
+        run: |
+          pacman -U --noconfirm dist/logbeamlink-*.pkg.tar.zst
+          pacman -Q logbeamlink
+          pacman -S --noconfirm --needed xorg-server-xvfb imagemagick dbus noto-fonts noto-fonts-emoji adwaita-icon-theme
+          mkdir -p fotos
+          Xvfb :99 -screen 0 1400x900x24 >/dev/null 2>&1 &
+          sleep 2
+          erro=0
+          for l in pt_PT en_GB es_ES fr_FR; do
+            DISPLAY=:99 LANG=$l.UTF-8 GDK_BACKEND=x11 GSK_RENDERER=cairo dbus-run-session -- logbeamlink --demonstracao > "fotos/arch-$l.log" 2>&1 &
+            p=$!
+            sleep 10
+            if kill -0 $p 2>/dev/null; then echo "$l: a correr"; else echo "$l: FECHOU"; cat "fotos/arch-$l.log"; erro=1; fi
+            DISPLAY=:99 import -window root "fotos/arch-$l.png"
+            kill $p 2>/dev/null; pkill -f 'logbeamlink --demonstracao' || true
+            sleep 2
+          done
+          ls -l fotos
+          pacman -R --noconfirm logbeamlink
+          if command -v logbeamlink; then echo "ERRO: ainda instalado"; erro=1; else echo "removido"; fi
+          exit $erro
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: LogBeamLink-arch-${{ github.sha }}
+          path: |
+            dist/
+            fotos/
+            namcap.txt
+          retention-days: 30
