@@ -98,7 +98,7 @@ pub fn ao_abrir(cfg: &mut Config) -> AoAbrir {
     match ultimo {
         Some(r) if r.quando > cfg.rede_vista => {
             let aviso = aplica(cfg, &r);
-            echolink::log!("network test of {}: {}", r.quando, r.resultado.descricao());
+            echolink::log!("network test of {}: {}", hora_do_teste(r.quando), r.resultado.descricao());
             let (vista, proxy) = (cfg.rede_vista, cfg.proxy.clone());
             if let Err(e) = config::actualiza(|c| {
                 c.rede_vista = vista;
@@ -123,6 +123,16 @@ pub fn mostra(janela: &gtk::ApplicationWindow, registo: &gtk::TextView, r: Resul
         let d = gtk::AlertDialog::builder().message(t("s_net")).detail(&texto).modal(true).buttons(&botoes[..]).build();
         d.show(Some(janela));
     }
+}
+
+/// The time of a test, for the activity log: "07/12/2026 19:48:11 UTC" (the number itself if it can't be read).
+fn hora_do_teste(segundos: u64) -> String {
+    i64::try_from(segundos)
+        .ok()
+        .and_then(|s| glib::DateTime::from_unix_utc(s).ok())
+        .and_then(|d| d.format("%d/%m/%Y %H:%M:%S UTC").ok())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| segundos.to_string())
 }
 
 /// The test in its own thread; its result (also kept in the user's file) comes on the channel.
@@ -220,5 +230,11 @@ mod tests {
             assert!(!s.is_empty() && !s.starts_with("nt_") && !s.contains('{'), "{r:?}: {s}");
         }
         assert!(texto(Resultado::Bloqueado { audio: true, controlo: false }).contains("5199"));
+    }
+
+    #[test]
+    fn the_log_gives_the_time_of_the_test_as_a_date() {
+        assert_eq!(hora_do_teste(1_796_672_891), "07/12/2026 19:48:11 UTC");
+        assert_eq!(hora_do_teste(0), "01/01/1970 00:00:00 UTC");
     }
 }
