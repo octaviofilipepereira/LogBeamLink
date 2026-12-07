@@ -14,8 +14,9 @@ url="https://logbeam.org/logbeamlink/"
 license=('GPL-3.0-or-later')
 depends=('alsa-lib' 'cairo' 'glib2' 'glibc' 'gsm' 'gtk4' 'hicolor-icon-theme' 'libgcc' 'pango')
 makedepends=('cargo')
-# Cargo.toml already strips the program: no -debug package
-options=('!debug')
+# Cargo.toml already strips the program: no -debug package. No LTO from makepkg either: its -flto C objects (of ring,
+# the HTTPS of rustls) can't be read by the linker Rust uses (lld), and the program doesn't link.
+options=('!debug' '!lto')
 # the network test when installing (UDP 5198 and 5199 from the EchoLink server), kept in /var/lib/logbeamlink
 install=logbeamlink.install
 optdepends=('noto-fonts-emoji: country flags'
