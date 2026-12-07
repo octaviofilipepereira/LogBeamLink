@@ -101,6 +101,8 @@ jobs:
             remover: zypper --non-interactive remove
             emoji: google-noto-coloremoji-fonts
             ferramentas: xorg-x11-server-Xvfb ImageMagick dbus-1 dbus-1-daemon procps google-noto-sans-fonts google-noto-coloremoji-fonts adwaita-icon-theme
+            # the fonts of a desktop installation (the container has almost none)
+            secretaria: zypper --non-interactive install -t pattern fonts
     container: ${{ matrix.imagem }}
     timeout-minutes: 30
     steps:
@@ -117,6 +119,10 @@ jobs:
           rpm -q ${{ matrix.emoji }} || echo "(a fonte de emoji recomendada não foi instalada com o pacote)"
           command -v logbeamlink
           ls /usr/share/applications/org.logbeam.LogBeamLink.desktop /usr/share/icons/hicolor/*/apps/logbeamlink.png
+
+      - name: Desktop fonts
+        if: matrix.secretaria != ''
+        run: ${{ matrix.secretaria }}
 
       - name: Pictures in the 4 languages
         run: |
