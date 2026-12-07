@@ -56,7 +56,7 @@ LogBeamLink relie l'ordinateur au réseau EchoLink® avec le micro et le haut-pa
 | Connexion directe ou par proxy | Directe, avec les ports UDP 5198 et 5199 ouverts sur le routeur, ou par proxy : le plus rapide de la liste publique, choisi automatiquement, ou un proxy au choix. Le proxy sert pour Starlink, l'internet mobile ou quand les ports ne peuvent pas être ouverts |
 | Alerte des ports | Sans proxy, prévient quand le routeur change les ports, ce qui empêche certaines stations de répondre |
 | Appels reçus | L'option « Accepter les appels quand la station est libre » décide si LogBeamLink répond aux appels. Les stations de la liste de refus (indicatifs ou codes de pays, comme PT, ES, FR) reçoivent la réponse « occupé » |
-| Appel CQ | Le serveur EchoLink réunit deux stations qui lancent appel CQ et qui s'acceptent l'une l'autre (langues, types de station et pays) ; LogBeamLink se connecte à la station qui répond. Les stations des derniers contacts et celles de la liste de refus sont écartées |
+| Appel CQ | Le serveur EchoLink réunit deux stations qui lancent un appel CQ et qui s'acceptent l'une l'autre (langues, types de station et pays) ; LogBeamLink se connecte à la station qui répond. Les stations des derniers contacts et celles de la liste de refus sont écartées |
 | Historique | Avec qui, quand (UTC) et pendant combien de temps ; double-clic pour se reconnecter. Export en ADIF pour tout logiciel de carnet de trafic |
 | Agenda | Les nets à heure fixe (UTC), avec une alerte avant et au début |
 | Quatre langues | Portugais, anglais, espagnol et français, selon la langue du système ; dans les autres langues, anglais |
