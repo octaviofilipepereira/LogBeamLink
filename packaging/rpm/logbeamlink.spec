@@ -25,8 +25,8 @@ BuildRequires:  pkgconfig(alsa)
 BuildRequires:  gsm-devel
 BuildRequires:  desktop-file-utils
 
-Recommends:     (google-noto-color-emoji-fonts or noto-coloremoji-fonts)
-Recommends:     /usr/bin/notify-send
+Recommends:     (google-noto-color-emoji-fonts or google-noto-coloremoji-fonts)
+Recommends:     (/usr/bin/notify-send or libnotify-tools)
 
 %description
 LogBeamLink connects to the EchoLink® network from the computer's

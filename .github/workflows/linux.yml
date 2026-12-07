@@ -87,17 +87,20 @@ jobs:
             imagem: registry.fedoraproject.org/fedora:44
             instalar: dnf -y install
             remover: dnf -y remove
-            fontes: google-noto-sans-fonts google-noto-color-emoji-fonts
+            emoji: google-noto-color-emoji-fonts
+            ferramentas: xorg-x11-server-Xvfb ImageMagick /usr/bin/dbus-run-session /usr/bin/pkill google-noto-sans-fonts google-noto-color-emoji-fonts adwaita-icon-theme
           - nome: fedora-45
             imagem: registry.fedoraproject.org/fedora:45
             instalar: dnf -y install
             remover: dnf -y remove
-            fontes: google-noto-sans-fonts google-noto-color-emoji-fonts
+            emoji: google-noto-color-emoji-fonts
+            ferramentas: xorg-x11-server-Xvfb ImageMagick /usr/bin/dbus-run-session /usr/bin/pkill google-noto-sans-fonts google-noto-color-emoji-fonts adwaita-icon-theme
           - nome: opensuse-tumbleweed
             imagem: registry.opensuse.org/opensuse/tumbleweed:latest
             instalar: zypper --non-interactive install --allow-unsigned-rpm
             remover: zypper --non-interactive remove
-            fontes: noto-sans-fonts noto-coloremoji-fonts
+            emoji: google-noto-coloremoji-fonts
+            ferramentas: xorg-x11-server-Xvfb ImageMagick dbus-1 dbus-1-daemon procps google-noto-sans-fonts google-noto-coloremoji-fonts adwaita-icon-theme
     container: ${{ matrix.imagem }}
     timeout-minutes: 30
     steps:
@@ -111,12 +114,13 @@ jobs:
           rpm -q glibc
           ${{ matrix.instalar }} ./dist/logbeamlink-*.x86_64.rpm
           rpm -q logbeamlink
+          rpm -q ${{ matrix.emoji }} || echo "(a fonte de emoji recomendada não foi instalada com o pacote)"
           command -v logbeamlink
           ls /usr/share/applications/org.logbeam.LogBeamLink.desktop /usr/share/icons/hicolor/*/apps/logbeamlink.png
 
       - name: Pictures in the 4 languages
         run: |
-          ${{ matrix.instalar }} xorg-x11-server-Xvfb ImageMagick /usr/bin/dbus-run-session /usr/bin/pkill ${{ matrix.fontes }} adwaita-icon-theme
+          ${{ matrix.instalar }} ${{ matrix.ferramentas }}
           mkdir -p fotos
           Xvfb :99 -screen 0 1400x900x24 >/dev/null 2>&1 &
           sleep 2
