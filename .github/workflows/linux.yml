@@ -127,7 +127,7 @@ jobs:
             sleep 10
             if kill -0 $p 2>/dev/null; then echo "$l: a correr"; else echo "$l: FECHOU"; cat "fotos/${{ matrix.nome }}-$l.log"; erro=1; fi
             DISPLAY=:99 import -window root "fotos/${{ matrix.nome }}-$l.png"
-            pkill -f 'logbeamlink --demonstracao'; kill $p 2>/dev/null
+            pkill -f 'logbeamlink --demonstracao' || true; kill $p 2>/dev/null || true
             sleep 2
             if pgrep -f 'logbeamlink --demonstracao'; then echo "ERRO: o programa não fechou"; erro=1; fi
           done
@@ -154,6 +154,7 @@ jobs:
     steps:
       - name: Tools
         run: |
+          pacman-key --init
           pacman -Syu --noconfirm --needed base-devel git namcap sudo
           useradd -m construtor
           echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor
@@ -195,7 +196,7 @@ jobs:
             sleep 10
             if kill -0 $p 2>/dev/null; then echo "$l: a correr"; else echo "$l: FECHOU"; cat "fotos/arch-$l.log"; erro=1; fi
             DISPLAY=:99 import -window root "fotos/arch-$l.png"
-            pkill -f 'logbeamlink --demonstracao'; kill $p 2>/dev/null
+            pkill -f 'logbeamlink --demonstracao' || true; kill $p 2>/dev/null || true
             sleep 2
             if pgrep -f 'logbeamlink --demonstracao'; then echo "ERRO: o programa não fechou"; erro=1; fi
           done
