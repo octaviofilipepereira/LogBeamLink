@@ -7,6 +7,8 @@
 <p align="center">
   <a href="https://github.com/octaviofilipepereira/LogBeamLink/releases"><img alt="Descargar" src="https://img.shields.io/badge/descargar-versiones-2f81f7"></a>
   <img alt="Linux (.deb)" src="https://img.shields.io/badge/Linux-.deb-e95420">
+  <img alt="Linux (.rpm)" src="https://img.shields.io/badge/Linux-.rpm-51a2da">
+  <img alt="Arch Linux (PKGBUILD)" src="https://img.shields.io/badge/Arch_Linux-PKGBUILD-1793d1">
   <img alt="Windows (.exe)" src="https://img.shields.io/badge/Windows-.exe-0078d4">
   <a href="https://www.gnu.org/licenses/gpl-3.0.html"><img alt="Licencia GPL v3" src="https://img.shields.io/badge/licencia-GPL%20v3-blue"></a>
 </p>
@@ -15,11 +17,11 @@
 
 ---
 
-LogBeamLink conecta el ordenador a la red EchoLink® con el micrófono y el altavoz: repetidores, enlaces, conferencias y otras estaciones de todo el mundo, a partir de la lista del directorio. Tiene favoritos, alarmas, los países por continente y en un mapa, una agenda de nets y el historial de contactos, que se puede exportar en ADIF para cualquier programa de registro. Forma parte de [LogBeamOS](https://logbeam.org) y funciona en otros sistemas Linux con paquetes `.deb` y en Windows 10 y 11.
+LogBeamLink conecta el ordenador a la red EchoLink® con el micrófono y el altavoz: repetidores, enlaces, conferencias y otras estaciones de todo el mundo, a partir de la lista del directorio. Tiene favoritos, alarmas, los países por continente y en un mapa, una agenda de nets y el historial de contactos, que se puede exportar en ADIF para cualquier programa de registro. Forma parte de [LogBeamOS](https://logbeam.org) y funciona en otros sistemas Linux (paquetes `.deb` y `.rpm`, y Arch Linux) y en Windows 10 y 11.
 
-> ✅ **No hace falta tener LogBeamOS.** LogBeamLink se instala en cualquier sistema Linux de 64 bits basado en Ubuntu 24.04 o Debian 13, o en versiones posteriores, y en Windows 10 y 11 de 64 bits: basta con descargar el `.deb` o el instalador de Windows de la [página de versiones](https://github.com/octaviofilipepereira/LogBeamLink/releases). Vea [Instalar](#instalar).
+> ✅ **No hace falta tener LogBeamOS.** LogBeamLink se instala en cualquier sistema Linux de 64 bits basado en Ubuntu 24.04 o Debian 13, o en versiones posteriores, en Fedora 44 y 45, en openSUSE Tumbleweed, en Arch Linux y en Windows 10 y 11 de 64 bits: basta con descargar el `.deb`, el `.rpm` o el instalador de Windows de la [página de versiones](https://github.com/octaviofilipepereira/LogBeamLink/releases); en Arch Linux, se compila con el `PKGBUILD`. Vea [Instalar](#instalar).
 
-> 🛠️ **En preparación:** paquetes `.rpm` y AUR (Arch Linux) y la versión arm64 (Raspberry Pi).
+> 🛠️ **En preparación:** la versión arm64 (Raspberry Pi) y el paquete en AUR.
 
 **Índice:** [Funcionalidades](#funcionalidades) · [Capturas de pantalla](#capturas-de-pantalla) · [Instalar](#instalar) · [Primeros pasos](#primeros-pasos) · [Privacidad](#privacidad) · [Compilar](#compilar) · [Créditos](#créditos) · [Contribuir](#contribuir-y-seguridad) · [Licencia](#licencia)
 
@@ -82,8 +84,9 @@ LogBeamLink conecta el ordenador a la red EchoLink® con el micrófono y el alta
 | LogBeamOS (viene con el sistema, desde LogBeamOS Update 1.0.0-6) | ✅ Disponible |
 | Ubuntu 24.04 o posterior, Debian 13 o posterior y otras distribuciones con la misma base, en amd64 (`.deb`) | ✅ Disponible |
 | Windows 10 y 11 de 64 bits (instalador `.exe`) | ✅ Disponible |
-| Distribuciones con paquetes `.rpm` | 🛠️ En preparación |
-| Arch Linux (AUR) | 🛠️ En preparación |
+| Fedora 44 y 45, openSUSE Tumbleweed, en x86_64 (`.rpm`) | ✅ Disponible |
+| Arch Linux, en x86_64 (`PKGBUILD`) | ✅ Disponible |
+| Arch Linux en AUR | 🛠️ En preparación |
 | Raspberry Pi y otros sistemas arm64 | 🛠️ En preparación |
 
 ### Ubuntu, Debian y otros sistemas Linux
@@ -94,6 +97,26 @@ LogBeamLink conecta el ordenador a la red EchoLink® con el micrófono y el alta
 - **Desinstalar:** `sudo apt remove logbeamlink`. Los ajustes quedan en `~/.config/logbeamlink`, el historial en `~/.local/share/logbeamlink` y el registro de actividad en `~/.local/state/logbeamlink`.
 
 > ⚠️ El repositorio apt de LogBeamOS es solo para LogBeamOS: trae paquetes propios del sistema, que no deben instalarse en otras distribuciones. En los demás sistemas, instale el `.deb` de la página de versiones.
+
+### Fedora y openSUSE
+
+- **Requisitos:** Fedora 44 o 45 u openSUSE Tumbleweed, de 64 bits (`x86_64`). Probado en un Fedora 44 limpio, en un Fedora 45 limpio y en un openSUSE Tumbleweed limpio.
+- **Instalación:** descargue el `.rpm` de la [página de versiones](https://github.com/octaviofilipepereira/LogBeamLink/releases) e instálelo con `sudo dnf install ./logbeamlink-X.Y.Z-1.fc44.x86_64.rpm` en Fedora, o con `sudo zypper install --allow-unsigned-rpm ./logbeamlink-X.Y.Z-1.fc44.x86_64.rpm` en openSUSE (el paquete no tiene firma digital).
+- **Comprobar el paquete:** `sha256sum logbeamlink-X.Y.Z-1.fc44.x86_64.rpm`. El resultado debe coincidir con el SHA-256 publicado en la página de la versión.
+- **Desinstalar:** `sudo dnf remove logbeamlink` o `sudo zypper remove logbeamlink`. Los ajustes, el historial y el registro de actividad quedan en las mismas carpetas que en Ubuntu.
+
+### Arch Linux
+
+- **Requisitos:** Arch Linux (`x86_64`) con `base-devel`. Probado en un Arch Linux limpio.
+- **Instalación:** LogBeamLink se compila en el ordenador a partir del código de la versión, con el [PKGBUILD](packaging/aur/PKGBUILD) del proyecto; `makepkg` comprueba el SHA-256 del código antes de compilarlo. En una carpeta vacía:
+  ```
+  curl -LO https://raw.githubusercontent.com/octaviofilipepereira/LogBeamLink/main/packaging/aur/PKGBUILD
+  makepkg -si
+  ```
+- **Actualizar:** repita los mismos pasos en una carpeta vacía.
+- **Desinstalar:** `sudo pacman -R logbeamlink`. Los ajustes, el historial y el registro de actividad quedan en las mismas carpetas que en Ubuntu.
+
+El paquete en AUR llegará más adelante.
 
 ### En LogBeamOS
 
@@ -157,6 +180,8 @@ Paquete `.deb`, con la versión de `Cargo.toml` (`1.0.0-rc1` en `Cargo.toml` da 
 ```
 packaging/construir-deb.sh 1.2.0 dist
 ```
+
+Paquete `.rpm` (Fedora, openSUSE) y paquete de Arch Linux, a partir del código de la versión: [packaging/rpm/logbeamlink.spec](packaging/rpm/logbeamlink.spec) (`rpmbuild -ba`) y [packaging/aur/PKGBUILD](packaging/aur/PKGBUILD) (`makepkg -si`). [.github/workflows/linux.yml](.github/workflows/linux.yml) compila los dos, los comprueba (`rpmlint`, `namcap`) y los prueba en sistemas limpios.
 
 Versión para Windows: se compila en [MSYS2](https://www.msys2.org) (UCRT64). Los pasos, del programa al instalador, están en [.github/workflows/windows.yml](.github/workflows/windows.yml) y en [packaging/windows](packaging/windows).
 
