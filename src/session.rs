@@ -653,7 +653,8 @@ pub fn parece_indicativo(t: &str) -> bool {
 /// A conference's list of stations (LogBeamLink rc9). Conference servers send it as a chat message every time the
 /// one talking changes, and the repeaters linked to a conference pass it on with their callsign in front:
 /// "CONF LUSOFONA *Rede Global* [30/500] <SB>", a blank line, one station per line ("->" in front of the one
-/// talking), and sometimes a blank line and other text (the welcome of *ECHOTEST*).
+/// talking), and sometimes a blank line and other text (the welcome of *ECHOTEST*). A long list comes cut (about
+/// 500 characters): the last line can be a piece of a callsign ("C", "CS5"), which is not chat and is left out.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Conferencia {
     /// The first line without "CONF " and "<SB>", e.g. "LUSOFONA *Rede Global* [30/500]".
@@ -700,6 +701,9 @@ pub fn conferencia(t: &str) -> Option<Conferencia> {
         if parece_indicativo(call) {
             na_lista = true;
             c.estacoes.push((call.to_string(), mais.trim().to_string(), a_falar));
+        } else if na_lista {
+            // inside the list, with no blank line before it: a piece of a callsign where the message was cut
+            continue;
         } else {
             acabou = true;
             resto.push(l);
@@ -736,6 +740,29 @@ mod tests {
         let sb = conferencia("CQ0UG-R>CONF LUSOFONA *Rede Global* [30/500] <SB>\n\nCQ0UMAR-R 438.825").unwrap();
         assert_eq!(sb.titulo, "LUSOFONA *Rede Global* [30/500]");
         assert!(!sb.estacoes[0].2);
+    }
+
+    /// A long list comes cut (07/12/2026: the list of *LUSOFONA* passed on by CQ0UG-R ended in "C" and in "CS5",
+    /// which showed up in the chat): the piece of a callsign at the end is left out, and the stations stay.
+    #[test]
+    fn a_cut_list_leaves_out_the_piece_at_the_end() {
+        for fim in ["C", "CS5", "->CS"] {
+            let t = format!("{LUSOFONA}\n{fim}");
+            let c = conferencia(&t).unwrap();
+            assert_eq!(c.estacoes.len(), 5, "{fim}");
+            assert_eq!(c.estacoes[4].0, "CQ0USDV", "{fim}");
+            assert!(c.resto.is_empty(), "{fim}: {:?}", c.resto);
+        }
+        // a piece that looks like a callsign, or a station with its description cut, stays in the list as it came
+        let c = conferencia(&format!("{LUSOFONA}\nCQ0UMAR-R 438.8\nCQ0UMJ-")).unwrap();
+        assert_eq!(c.estacoes.len(), 7);
+        assert_eq!(c.estacoes[5], ("CQ0UMAR-R".into(), "438.8".into(), false));
+        assert_eq!(c.estacoes[6].0, "CQ0UMJ-");
+        assert!(c.resto.is_empty());
+        // text after a blank line is still chat
+        let c = conferencia(&format!("{LUSOFONA}\nCS5\n\nBem-vindos à rede")).unwrap();
+        assert_eq!(c.estacoes.len(), 5);
+        assert_eq!(c.resto, "Bem-vindos à rede");
     }
 
     #[test]
