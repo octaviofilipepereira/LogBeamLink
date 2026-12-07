@@ -602,7 +602,7 @@ const TEXTOS: &[(&str, [&str; 4])] = &[
     ]),
     ("cq_title", ["Chamar CQ", "Call CQ", "Llamar CQ", "Appel CQ"]),
     ("cq_intro", [
-        "O servidor do EchoLink junta duas estações que estejam a chamar CQ e que se aceitem uma à outra. Quando aparece uma, o LogBeamLink liga-se a ela. A chamada é feita em www.echolink.org, com o seu indicativo e a sua palavra-passe.",
+        "O servidor do EchoLink junta duas estações que estejam a chamar CQ e que se aceitem uma à outra. Quando aparece uma, o LogBeamLink liga-se a ela. A chamada é feita em www.echolink.org, com o seu indicativo e a sua password.",
         "The EchoLink server pairs two stations that are calling CQ and accept each other. When one turns up, LogBeamLink connects to it. The call is made on www.echolink.org, with your callsign and password.",
         "El servidor de EchoLink une dos estaciones que estén llamando CQ y que se acepten mutuamente. Cuando aparece una, LogBeamLink se conecta a ella. La llamada se hace en www.echolink.org, con su indicativo y su contraseña.",
         "Le serveur EchoLink réunit deux stations qui lancent appel CQ et qui s’acceptent l’une l’autre. Quand une station se présente, LogBeamLink s’y connecte. L’appel se fait sur www.echolink.org, avec votre indicatif et votre mot de passe.",
