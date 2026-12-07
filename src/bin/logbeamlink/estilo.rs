@@ -55,6 +55,7 @@ pub const CSS: &str = r#"
 .gravar:disabled image { color: alpha(#fc4138, 0.35); }
 .gravar.a-gravar { background-image: none; background-color: #fc4138; }
 .gravar.a-gravar image { color: #ffffff; }
+.a-chamar { background-image: none; background-color: #73d216; color: #ffffff; }
 .medidor .m-rot.q-mal { color: #f27835; }
 .pa-cab { font-size: 10pt; }
 .pa-chip { padding: 4px 8px; }

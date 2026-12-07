@@ -2,6 +2,7 @@
 
 pub mod audio;
 pub mod config;
+pub mod cq;
 pub mod directory;
 pub mod gsm;
 #[cfg(windows)]

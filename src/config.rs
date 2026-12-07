@@ -101,6 +101,36 @@ pub struct Entrada {
     pub aviso_min: u32,
 }
 
+/// Call CQ (1.3.0, cq.rs): whom the server may match us with. The defaults are the official program's: no language
+/// chosen (the window then takes the program's language), every node type, any country, the last 3 contacts refused.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct CqCfg {
+    /// ISO 639-1 codes (and "14" Mandarin, "12" Cantonese, as the EchoLink list has them).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub linguas: Vec<String>,
+    /// "U", "L", "R"; none = all three.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tipos: Vec<String>,
+    /// ISO 3166 codes; none = any country.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub paises: Vec<String>,
+    /// The stations of the last N contacts are refused (with the callsigns of the refusal list).
+    #[serde(default = "tres")]
+    pub recusar_ultimos: u32,
+}
+
+impl Default for CqCfg {
+    fn default() -> Self {
+        CqCfg { linguas: Vec::new(), tipos: Vec::new(), paises: Vec::new(), recusar_ultimos: tres() }
+    }
+}
+
+impl CqCfg {
+    fn padrao(&self) -> bool {
+        *self == CqCfg::default()
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Config {
     /// Your validated EchoLink callsign, without -L/-R for a personal station.
@@ -169,6 +199,8 @@ pub struct Config {
     /// connection holds the UDP ports).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub testar_rede: bool,
+    #[serde(default, skip_serializing_if = "CqCfg::padrao")]
+    pub cq: CqCfg,
 }
 
 impl Config {
@@ -199,6 +231,7 @@ impl Config {
             versao_avisada: String::new(),
             rede_vista: 0,
             testar_rede: false,
+            cq: CqCfg::default(),
         }
     }
 
@@ -257,6 +290,10 @@ fn vox_espera() -> u32 {
 
 fn cinco() -> u32 {
     5
+}
+
+fn tres() -> u32 {
+    3
 }
 
 pub fn path() -> PathBuf {
@@ -332,6 +369,10 @@ mod tests {
         assert!(c.notificacoes && c.procurar_versoes && c.versao_avisada.is_empty());
         // and before the network test: none applied, none asked for
         assert!(c.rede_vista == 0 && !c.testar_rede);
+        // and before Call CQ: the official program's defaults, and nothing of it written
+        assert_eq!(c.cq, CqCfg::default());
+        assert_eq!(c.cq.recusar_ultimos, 3);
+        assert!(!toml::to_string(&c).unwrap().contains("cq"));
     }
 
     #[test]
@@ -357,6 +398,7 @@ mod tests {
         c.versao_avisada = "1.3.0".into();
         c.rede_vista = 1_765_100_000;
         c.testar_rede = true;
+        c.cq = CqCfg { linguas: vec!["pt".into(), "14".into()], tipos: vec!["U".into()], paises: vec!["ES".into()], recusar_ultimos: 0 };
         let back: Config = toml::from_str(&toml::to_string(&c).unwrap()).unwrap();
         assert_eq!(back, c);
         assert!(back.complete());

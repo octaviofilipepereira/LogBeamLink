@@ -65,6 +65,8 @@ pub fn config() -> Config {
     c.recusa = vec!["N0DEMO".into()];
     c.adif_banda = "2m".into();
     c.adif_modo = "FM".into();
+    // Call CQ: three countries chosen (the program's language is the language accepted, as when none was chosen)
+    c.cq.paises = vec!["BR".into(), "ES".into(), "PT".into()];
     c.agenda = vec![
         Entrada { nome: "Rede semanal".into(), alvo: "100100".into(), dias: vec![6], hora: "21:00".into(), aviso_min: 10 },
         Entrada { nome: "Rede ibérica".into(), alvo: "*IBERIA-DEMO*".into(), dias: vec![1, 3], hora: "19:30".into(), aviso_min: 5 },
@@ -103,6 +105,14 @@ pub fn historico() -> Vec<Contacto> {
         Contacto { indicativo: "EA7DEMO-R".into(), no: 200008, inicio: dia - 86400 + 19 * 3600 + 5 * 60, duracao: 713 },
         Contacto { indicativo: "G4DEMO-R".into(), no: 200021, inicio: dia - 2 * 86400 + 9 * 3600 + 50 * 60, duracao: 3902 },
     ]
+}
+
+/// The station that answered the demonstration's Call CQ, connected to (no network).
+pub fn liga_a(s: &mut Session, st: &Station) {
+    s.push(Entry::System(Msg::Calling { label: format!("{} ({})", st.callsign, st.id), ip: st.ip.to_string() }));
+    s.push(Entry::System(Msg::Connected { callsign: st.callsign.clone() }));
+    s.state = State::Connected { ip: st.ip, callsign: st.callsign.clone(), name: st.description.clone() };
+    s.remote_info = format!("{}\n{}", st.callsign, st.description);
 }
 
 /// A call that the station called refused (rc6), for its picture.

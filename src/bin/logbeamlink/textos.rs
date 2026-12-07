@@ -591,6 +591,70 @@ const TEXTOS: &[(&str, [&str; 4])] = &[
         "Le serveur EchoLink n’a pas fait le test cette fois ; réessayez plus tard.",
     ]),
     ("nt_continue", ["Continuar", "Continue", "Continuar", "Continuer"]),
+    // Call CQ (1.3.0)
+    ("b_cq", ["Chamar CQ", "Call CQ", "Llamar CQ", "Appel CQ"]),
+    ("b_cq_stop", ["Parar CQ · {time}", "Stop CQ · {time}", "Parar CQ · {time}", "Arrêter CQ · {time}"]),
+    ("b_cq_tip", [
+        "Pedir ao servidor do EchoLink um contacto com uma estação que também esteja a chamar CQ",
+        "Ask the EchoLink server for a contact with a station that is calling CQ too",
+        "Pedir al servidor de EchoLink un contacto con una estación que también esté llamando CQ",
+        "Demander au serveur EchoLink un contact avec une station qui lance aussi appel CQ",
+    ]),
+    ("cq_title", ["Chamar CQ", "Call CQ", "Llamar CQ", "Appel CQ"]),
+    ("cq_intro", [
+        "O servidor do EchoLink junta duas estações que estejam a chamar CQ e que se aceitem uma à outra. Quando aparece uma, o LogBeamLink liga-se a ela. A chamada é feita em www.echolink.org, com o seu indicativo e a sua palavra-passe.",
+        "The EchoLink server pairs two stations that are calling CQ and accept each other. When one turns up, LogBeamLink connects to it. The call is made on www.echolink.org, with your callsign and password.",
+        "El servidor de EchoLink une dos estaciones que estén llamando CQ y que se acepten mutuamente. Cuando aparece una, LogBeamLink se conecta a ella. La llamada se hace en www.echolink.org, con su indicativo y su contraseña.",
+        "Le serveur EchoLink réunit deux stations qui lancent appel CQ et qui s’acceptent l’une l’autre. Quand une station se présente, LogBeamLink s’y connecte. L’appel se fait sur www.echolink.org, avec votre indicatif et votre mot de passe.",
+    ]),
+    ("cq_languages", ["Línguas aceites", "Languages accepted", "Idiomas aceptados", "Langues acceptées"]),
+    ("cq_types", ["Tipos de estação aceites", "Station types accepted", "Tipos de estación aceptados", "Types de station acceptés"]),
+    ("cq_countries", ["Países aceites", "Countries accepted", "Países aceptados", "Pays acceptés"]),
+    ("cq_any", ["Qualquer país", "Any country", "Cualquier país", "N’importe quel pays"]),
+    ("cq_search_country", ["Procurar país", "Search country", "Buscar país", "Chercher un pays"]),
+    ("cq_refuse", ["Recusar", "Refuse", "Rechazar", "Refuser"]),
+    ("cq_last", ["Últimos contactos a recusar", "Last contacts to refuse", "Últimos contactos a rechazar", "Derniers contacts à refuser"]),
+    ("cq_refuse_hint", [
+        "Também são recusados os indicativos da lista de recusa (Definições → Alarmes e recusa).",
+        "The callsigns of the refusal list are refused too (Settings → Alarms and refusal).",
+        "También se rechazan los indicativos de la lista de rechazo (Ajustes → Alarmas y rechazo).",
+        "Les indicatifs de la liste de refus sont aussi refusés (Paramètres → Alarmes et refus).",
+    ]),
+    ("cq_start", ["Chamar CQ", "Call CQ", "Llamar CQ", "Lancer l’appel CQ"]),
+    ("cq_need_language", ["Escolha pelo menos uma língua.", "Please choose at least one language.", "Elija al menos un idioma.", "Choisissez au moins une langue."]),
+    ("cq_need_type", [
+        "Escolha pelo menos um tipo de estação.",
+        "Please choose at least one station type.",
+        "Elija al menos un tipo de estación.",
+        "Choisissez au moins un type de station.",
+    ]),
+    ("cq_calling", [
+        "A chamar CQ. O servidor do EchoLink é consultado de 15 em 15 segundos.",
+        "Calling CQ. The EchoLink server is asked every 15 seconds.",
+        "Llamando CQ. Se consulta el servidor de EchoLink cada 15 segundos.",
+        "Appel CQ en cours. Le serveur EchoLink est interrogé toutes les 15 secondes.",
+    ]),
+    ("cq_failed", [
+        "Não foi possível chamar CQ ({detail}). Tente mais tarde.",
+        "There was a problem calling CQ ({detail}); please try again later.",
+        "No se pudo llamar CQ ({detail}). Inténtelo más tarde.",
+        "Impossible de lancer l’appel CQ ({detail}). Réessayez plus tard.",
+    ]),
+    ("cq_answer", ["Respondeu ao CQ: {callsign}.", "Answer to the CQ: {callsign}.", "Respuesta al CQ: {callsign}.", "Réponse à l’appel CQ : {callsign}."]),
+    ("cq_ended", [
+        "A chamada CQ terminou no servidor, sem resposta.",
+        "The CQ call ended on the server, with no answer.",
+        "La llamada CQ terminó en el servidor, sin respuesta.",
+        "L’appel CQ s’est terminé sur le serveur, sans réponse.",
+    ]),
+    ("cq_error", ["A chamada CQ parou: {detail}", "The CQ call stopped: {detail}", "La llamada CQ se detuvo: {detail}", "L’appel CQ s’est arrêté : {detail}"]),
+    ("cq_stopped", ["Chamada CQ cancelada.", "CQ call cancelled.", "Llamada CQ cancelada.", "Appel CQ annulé."]),
+    ("cq_busy", [
+        "Chamada CQ cancelada: há uma ligação em curso.",
+        "CQ call cancelled: a connection is under way.",
+        "Llamada CQ cancelada: hay una conexión en curso.",
+        "Appel CQ annulé : une connexion est en cours.",
+    ]),
 ];
 
 /// The session's language: 0 pt, 1 en, 2 es, 3 fr. The environment first (Linux); without it (Windows), the
@@ -720,6 +784,8 @@ mod tests {
             include_str!("agenda.rs"),
             include_str!("continentes.rs"),
             include_str!("mapa.rs"),
+            include_str!("chamada_cq.rs"),
+            include_str!("teste_rede.rs"),
         ];
         let mut usadas = Vec::new();
         for f in fontes {

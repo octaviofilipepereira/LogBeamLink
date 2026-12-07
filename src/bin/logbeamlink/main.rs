@@ -9,9 +9,10 @@
 //! 0.1.0~rc4: the ways to transmit (hold, toggle, VOX), alarms, new stations and the changes highlighted, the
 //! countries by continent and the countries contacted, the map, the agenda, recording to WAV, tones, the refusal
 //! list, the receive quality, and the history exported to ADIF.
-//! `--demonstracao[=ligado|historico|definicoes|acerca|paises|mapa|agenda|versao|procura|rede|rede-proxy]` shows
-//! example stations with no sound or network ("procura" only reads the version file on logbeam.org; "rede" and the
-//! network test in the settings do the test for real). `--teste-rede[=instalacao]`: the installation's network test.
+//! `--demonstracao[=ligado|historico|definicoes|acerca|paises|mapa|agenda|versao|procura|rede|rede-proxy|cq|cq-a-chamar]`
+//! shows example stations with no sound or network ("procura" only reads the version file on logbeam.org; "rede"
+//! and the network test in the settings do the test for real; Call CQ in the demonstration never goes to the
+//! network). `--teste-rede[=instalacao]`: the installation's network test.
 //! Windows (CT7BFV, 06/12/2026): no console window, the restart after the settings starts a new process, and the
 //! notifications are the system's own (a toast). The letters one point bigger and the program's own flags font
 //! (letra.rs).
@@ -21,6 +22,7 @@
 mod actualizacao;
 mod adif;
 mod agenda;
+mod chamada_cq;
 mod continentes;
 mod definicoes;
 mod demo;
@@ -208,6 +210,8 @@ struct Estado {
     espaco: bool,
     /// The minute of the last agenda check.
     minuto: i64,
+    /// Call CQ going on (1.3.0).
+    cq: Option<chamada_cq::Chamada>,
 }
 
 /// The widgets the updates touch.
@@ -250,6 +254,7 @@ struct Janela {
     no: gtk::Entry,
     b_desligar: gtk::Button,
     b_gravar: gtk::Button,
+    b_cq: gtk::Button,
     ptt: gtk::Button,
     ptt_txt: gtk::Label,
     ptt_dica: gtk::Label,
@@ -891,6 +896,81 @@ fn alterna_gravacao(estado: &Rc<RefCell<Estado>>, j: &Janela) {
     }
 }
 
+/// «Chamar CQ»: the window of choices, which are kept, then the call; pressed during the call, it is cancelled.
+fn alterna_cq(j: &Janela, estado: &Rc<RefCell<Estado>>) {
+    if estado.borrow_mut().cq.take().is_some() {
+        escreve(&j.registo, Err(t("cq_stopped")));
+        return;
+    }
+    let Some(actual) = estado.borrow().sessao.as_ref().map(|s| s.cfg.cq.clone()) else { return };
+    let (j2, estado2) = (j.clone(), estado.clone());
+    chamada_cq::abre(&j.janela, &actual, move |escolha| {
+        guarda_cfg(&estado2, &j2, |c| c.cq = escolha.clone());
+        let e = &mut *estado2.borrow_mut();
+        let Some(s) = e.sessao.as_ref() else { return };
+        if s.state != State::Idle || e.cq.is_some() {
+            return;
+        }
+        e.cq = Some(if e.demo {
+            chamada_cq::Chamada::demonstracao()
+        } else {
+            let p = chamada_cq::pedido(&s.cfg, matches!(s.route, Route::Proxy(..)), &e.historico);
+            chamada_cq::Chamada::comeca(s.cfg.password.clone(), p)
+        });
+    });
+}
+
+/// Call CQ, every 60 ms: what the call told (the station that answered is connected to), the call cancelled when
+/// a connection starts in any other way, and its button.
+fn ve_cq(j: &Janela, e: &mut Estado) {
+    use chamada_cq::Evento;
+    let Some(s) = e.sessao.as_mut() else { return };
+    match e.cq.as_ref().and_then(|c| c.evento()) {
+        Some(Evento::Comecou) => escreve(&j.registo, Err(t("cq_calling"))),
+        Some(Evento::NaoComecou(d)) => {
+            e.cq = None;
+            escreve(&j.registo, Err(&tf("cq_failed", &[("detail", &d)])));
+        }
+        Some(Evento::Par { indicativo, endereco }) => {
+            e.cq = None;
+            escreve(&j.registo, Err(&tf("cq_answer", &[("callsign", &indicativo)])));
+            if s.state == State::Idle {
+                // the station as the directory has it; when it is not in the list yet, at the address the server gave
+                let st = s.find(&indicativo).cloned().unwrap_or_else(|| Station {
+                    callsign: indicativo.clone(),
+                    description: String::new(),
+                    busy: false,
+                    id: 0,
+                    ip: endereco.unwrap_or(std::net::Ipv4Addr::UNSPECIFIED),
+                });
+                if e.demo { demo::liga_a(s, &st) } else { s.connect(&st) }
+            }
+        }
+        Some(Evento::Acabou) => {
+            e.cq = None;
+            escreve(&j.registo, Err(t("cq_ended")));
+        }
+        Some(Evento::Erro(d)) => {
+            e.cq = None;
+            escreve(&j.registo, Err(&tf("cq_error", &[("detail", &d)])));
+        }
+        None => {}
+    }
+    if e.cq.is_some() && s.state != State::Idle {
+        e.cq = None;
+        escreve(&j.registo, Err(t("cq_busy")));
+    }
+    let texto = match &e.cq {
+        Some(c) => format!("■  {}", tf("b_cq_stop", &[("time", &mmss(c.desde.elapsed()))])),
+        None => format!("✆  {}", t("b_cq")),
+    };
+    if j.b_cq.label().as_deref() != Some(texto.as_str()) {
+        j.b_cq.set_label(&texto);
+    }
+    classe(&j.b_cq, "a-chamar", e.cq.is_some());
+    j.b_cq.set_sensitive(e.cq.is_some() || (s.state == State::Idle && s.dir_ok && !s.quitting));
+}
+
 fn termina_gravacao(sh: &audio::Shared, j: &Janela) {
     match sh.grava_para() {
         Some(Ok((caminho, d))) => escreve(
@@ -1418,6 +1498,7 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         tx_antes: false,
         espaco: false,
         minuto: 0,
+        cq: None,
     }));
     let vista = Rc::new(RefCell::new(Vista {
         mostra: Mostra::Tipo(Filter::All),
@@ -1658,8 +1739,13 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
     let l_teste = caixa(gtk::Orientation::Horizontal, 6);
     l_teste.append(&b_teste);
     l_teste.append(&b_gravar);
+    // Call CQ (1.3.0): during the call it says how long it has been going and stops it
+    let b_cq = gtk::Button::with_label(&format!("✆  {}", t("b_cq")));
+    b_cq.set_tooltip_text(Some(t("b_cq_tip")));
+    b_cq.set_focusable(false);
     botoes.append(&b_desligar);
     botoes.append(&l_teste);
+    botoes.append(&b_cq);
     let ptt_caixa = caixa(gtk::Orientation::Vertical, 0);
     ptt_caixa.set_valign(gtk::Align::Center);
     let ptt_txt = gtk::Label::new(Some("PTT"));
@@ -1789,6 +1875,7 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         no: no.clone(),
         b_desligar: b_desligar.clone(),
         b_gravar: b_gravar.clone(),
+        b_cq: b_cq.clone(),
         ptt: botao_ptt.clone(),
         ptt_txt,
         ptt_dica,
@@ -2048,6 +2135,10 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         b_gravar.connect_clicked(move |_| alterna_gravacao(&estado, &j));
     }
     {
+        let (estado, j) = (estado.clone(), j.clone());
+        b_cq.connect_clicked(move |_| alterna_cq(&j, &estado));
+    }
+    {
         // The history to an ADIF file (for any log; the band and mode of the Settings, if there are)
         let (estado, j) = (estado.clone(), j.clone());
         b_exportar.connect_clicked(move |_| {
@@ -2177,6 +2268,8 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
                     if e.a_fechar.is_none() {
                         s.quit();
                         e.a_fechar = Some(Instant::now());
+                        // a Call CQ going on is cancelled on the server (its thread does it while the log-off goes on)
+                        e.cq = None;
                     }
                     glib::Propagation::Stop
                 }
@@ -2327,6 +2420,8 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
             echolink::rede::Resultado::Bloqueado { audio: false, controlo: false },
             teste_rede::Aviso::ProxyLigado,
         ),
+        // "cq": the window of Call CQ (for the pictures; "cq-a-chamar", the call itself, is started below)
+        (Some("cq"), Some(s)) => chamada_cq::abre(&janela, &s.cfg.cq, |_| {}),
         (None, Some(s)) if s.cfg.procurar_versoes => procura_versao(&janela, &j.registo, s.cfg.versao_avisada.clone(), true),
         _ => {}
     }
@@ -2380,6 +2475,10 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         e.sessao = sessao;
         e.historico = historico;
         e.qso = qso_demo;
+        if demo.as_deref() == Some("cq-a-chamar") {
+            // a call of the demonstration: EA4DEMO answers after 8 seconds and is connected to (no network)
+            e.cq = Some(chamada_cq::Chamada::demonstracao());
+        }
     }
     // Demonstration of a page: its row of the navigation chosen
     let pagina_demo = match demo.as_deref() {
@@ -2587,6 +2686,7 @@ fn actualiza(j: &Janela, estado: &Rc<RefCell<Estado>>, vista: &Rc<RefCell<Vista>
         compara_listas(j, e, &vista.borrow());
     }
     ve_agenda(j, e, agora);
+    ve_cq(j, e);
 
     let s = e.sessao.as_mut().unwrap();
     if e.refrescar_em.is_some_and(|t0| Instant::now() >= t0) {

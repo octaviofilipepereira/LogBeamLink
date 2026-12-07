@@ -56,6 +56,7 @@ LogBeamLink conecta el ordenador a la red EchoLink® con el micrófono y el alta
 | Conexión directa o por proxy | Directa, con los puertos UDP 5198 y 5199 abiertos en el router, o por proxy: el más rápido de la lista pública, elegido automáticamente, o uno a elegir. El proxy sirve para Starlink, internet móvil o cuando no se pueden abrir los puertos |
 | Aviso de los puertos | Sin proxy, avisa cuando el router cambia los puertos, lo que impide que algunas estaciones respondan |
 | Llamadas recibidas | La opción «Aceptar llamadas cuando esté libre» decide si LogBeamLink atiende a quien llama. Quien esté en la lista de rechazo (indicativos o códigos de países, como PT, ES, FR) recibe la respuesta de ocupado |
+| Llamar CQ | El servidor de EchoLink une dos estaciones que estén llamando CQ y que se acepten mutuamente (idiomas, tipos de estación y países); LogBeamLink se conecta a la estación que responda. Las estaciones de los últimos contactos y las de la lista de rechazo quedan fuera |
 | Historial | Con quién, cuándo (UTC) y durante cuánto tiempo; doble clic para conectar de nuevo. Exporta en ADIF para cualquier programa de registro |
 | Agenda | Las nets a horas fijas (UTC), con aviso antes y cuando empiezan |
 | Cuatro idiomas | Portugués, inglés, español y francés, según el idioma del sistema; en los demás idiomas, inglés |
@@ -145,8 +146,9 @@ LogBeamLink viene con LogBeamOS, desde LogBeamOS Update 1.0.0-6: llega y se actu
 
 ## Privacidad
 
-- LogBeamLink solo se conecta a los servidores de EchoLink® (directorio, lista pública de proxies y, para la prueba de red, www.echolink.org), al proxy elegido y a las estaciones. Al abrir, lee también el archivo de la versión en logbeam.org: solo envía el nombre y la versión del programa, y esto se puede desactivar en Ajustes → Sistema. No envía ningún otro dato a LogBeam ni a terceros.
+- LogBeamLink solo se conecta a los servidores de EchoLink® (directorio, lista pública de proxies y, para la prueba de red y Llamar CQ, www.echolink.org), al proxy elegido y a las estaciones. Al abrir, lee también el archivo de la versión en logbeam.org: solo envía el nombre y la versión del programa, y esto se puede desactivar en Ajustes → Sistema. No envía ningún otro dato a LogBeam ni a terceros.
 - La prueba de red (en la instalación, en la primera apertura y en Ajustes → Sistema) pide a www.echolink.org que envíe un paquete a los puertos UDP 5198 y 5199. El resultado queda en el ordenador: `/var/lib/logbeamlink/teste-rede` o `~/.local/state/logbeamlink/teste-rede` (en Windows, `%LOCALAPPDATA%\logbeamlink\teste-rede`).
+- Llamar CQ, solo cuando se pide, envía a www.echolink.org, por HTTPS, el indicativo y la contraseña (en Base64, como el programa oficial), el tipo de estación, el país y lo elegido en la ventana: idiomas, tipos de estación y países aceptados, y los indicativos rechazados (los últimos contactos y los de la lista de rechazo).
 - La contraseña de EchoLink se guarda en `~/.config/logbeamlink/config.toml` (en Windows, en `%APPDATA%\logbeamlink\config.toml`), legible solo por el usuario. Va cifrada al directorio (RSA, como en el programa oficial), nunca en claro.
 - El registro de actividad (`~/.local/state/logbeamlink/activity.log`; en Windows, `%LOCALAPPDATA%\logbeamlink\activity.log`) se queda en el ordenador. Si lo adjunta a un informe de error, quite lo que no quiera hacer público.
 

@@ -100,7 +100,8 @@ function Fecha($a) {
 $falhas = 0
 foreach ($lingua in @('pt', 'en', 'es', 'fr')) {
     $env:LANGUAGE = $lingua
-    foreach ($modo in @('', 'ligado', 'definicoes', 'acerca', 'mapa', 'paises')) {
+    # cq: the window of Call CQ; cq-a-chamar: the call going on (the demonstration's answer comes after 8 s)
+    foreach ($modo in @('', 'ligado', 'definicoes', 'acerca', 'mapa', 'paises', 'cq', 'cq-a-chamar')) {
         $nome = if ($modo) { $modo } else { 'lista' }
         $arg = if ($modo) { "--demonstracao=$modo" } else { '--demonstracao' }
         $a = Abre $arg
