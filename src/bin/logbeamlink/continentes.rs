@@ -55,13 +55,24 @@ pub fn nome(codigo: &str) -> &str {
     paises::nome(codigo).unwrap_or(codigo)
 }
 
-/// Fills the page: `resumo` on top, the countries by continent; `clique` gets the code of a country clicked.
-pub fn enche(p: &Pagina, resumo: &str, unidade: &'static str, linhas: Vec<Linha>, clique: Rc<dyn Fn(&'static str)>) {
+/// Fills the page: `resumo` on top (its "✓" in the colour of the mark of the countries contacted), the countries by
+/// continent, `escolhido` (the country chosen) marked; `clique` gets the code of a country clicked.
+pub fn enche(
+    p: &Pagina,
+    resumo: &str,
+    unidade: &'static str,
+    linhas: Vec<Linha>,
+    escolhido: Option<&str>,
+    clique: Rc<dyn Fn(&'static str)>,
+) {
     while let Some(w) = p.caixa.first_child() {
         p.caixa.remove(&w);
     }
     let topo = gtk::Label::new(None);
-    topo.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(resumo)));
+    topo.set_markup(&format!(
+        "<b>{}</b>",
+        glib::markup_escape_text(resumo).replace('✓', "<span foreground='#3c8a00'>✓</span>")
+    ));
     topo.set_xalign(0.0);
     p.caixa.append(&topo);
     if linhas.is_empty() {
@@ -101,6 +112,9 @@ pub fn enche(p: &Pagina, resumo: &str, unidade: &'static str, linhas: Vec<Linha>
         for l in estes {
             let b = gtk::Button::new();
             b.add_css_class("pa-chip");
+            if escolhido == Some(l.codigo) {
+                b.add_css_class("pa-escolhido");
+            }
             let c = gtk::Box::new(gtk::Orientation::Horizontal, 8);
             let band = gtk::Label::new(Some(&paises::bandeira(l.codigo)));
             band.add_css_class("bandeira");

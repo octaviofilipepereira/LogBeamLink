@@ -303,7 +303,7 @@ const TEXTOS: &[(&str, [&str; 4])] = &[
     ("map_l_connected", ["estação ligada", "station connected", "estación conectada", "station connectée"]),
     ("map_l_me", ["a sua estação", "your station", "su estación", "votre station"]),
     // countries by continent
-    ("pa_sum", ["{c} países no directório · {w} já contactados", "{c} countries in the directory · {w} already worked", "{c} países en el directorio · {w} ya contactados", "{c} pays dans l’annuaire · {w} déjà contactés"]),
+    ("pa_sum", ["{c} países no directório · {w} já contactados ✓", "{c} countries in the directory · {w} already worked ✓", "{c} países en el directorio · {w} ya contactados ✓", "{c} pays dans l’annuaire · {w} déjà contactés ✓"]),
     ("pa_unit", ["{c} países · {n} estações", "{c} countries · {n} stations", "{c} países · {n} estaciones", "{c} pays · {n} stations"]),
     ("pa_sum_worked", [
         "{c} países contactados · {n} ligações no histórico",
@@ -315,6 +315,7 @@ const TEXTOS: &[(&str, [&str; 4])] = &[
     ("pa_qsos", ["ligações: {n} · desde {date}", "connections: {n} · since {date}", "conexiones: {n} · desde {date}", "connexions : {n} · depuis le {date}"]),
     ("pa_empty", ["Ainda não há países aqui.", "No countries here yet.", "Aún no hay países aquí.", "Pas encore de pays ici."]),
     ("pa_worked", ["Já contactado (no histórico)", "Already worked (in the history)", "Ya contactado (en el historial)", "Déjà contacté (dans l’historique)"]),
+    ("pa_clear", ["Mostrar todos os países", "Show every country", "Mostrar todos los países", "Afficher tous les pays"]),
     ("pa_hint", [
         "Clique num país para ver as suas estações ou ligações",
         "Click a country to see its stations or connections",

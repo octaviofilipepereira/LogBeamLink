@@ -9,7 +9,7 @@
 //! 0.1.0~rc4: the ways to transmit (hold, toggle, VOX), alarms, new stations and the changes highlighted, the
 //! countries by continent and the countries contacted, the map, the agenda, recording to WAV, tones, the refusal
 //! list, the receive quality, and the history exported to ADIF.
-//! `--demonstracao[=ligado|historico|definicoes|acerca|paises|mapa|agenda|versao|procura|rede|rede-proxy|cq|cq-a-chamar]`
+//! `--demonstracao[=ligado|historico|definicoes|acerca|paises|pais|pais-paises|mapa|agenda|versao|procura|rede|rede-proxy|cq|cq-a-chamar]`
 //! shows example stations with no sound or network ("procura" only reads the version file on logbeam.org; "rede"
 //! and the network test in the settings do the test for real; Call CQ in the demonstration never goes to the
 //! network). `--teste-rede[=instalacao]`: the installation's network test.
@@ -131,9 +131,13 @@ impl Mostra {
     }
 }
 
-/// The navigation choice, the search text, the favorites and the alarms (upper case).
+/// The navigation choice, the country chosen, the search text, the favorites and the alarms (upper case).
 struct Vista {
     mostra: Mostra,
+    /// The country chosen on the countries page, on the map or in the station's own country (ISO code): the rows of
+    /// the directory (All, Repeaters, Links, Conferences, Users, New) show only its stations until it is taken away
+    /// (CT7BFV, 11/12/2026: before, a click on Repeaters showed the repeaters of every country again).
+    pais: Option<String>,
     procura: String,
     favoritos: HashSet<String>,
     alarmes: HashSet<String>,
@@ -145,11 +149,21 @@ impl Vista {
         q.is_empty() || call.to_lowercase().contains(&q) || outro.to_lowercase().contains(&q) || no.to_string() == q
     }
 
+    /// The callsign is of the country chosen, or no country is chosen.
+    fn do_pais(&self, call: &str) -> bool {
+        self.pais.as_deref().is_none_or(|p| paises::codigo(call) == Some(p))
+    }
+
+    /// The country chosen applies to what is on screen (the rows of the directory).
+    fn filtra_pais(&self) -> bool {
+        self.pais.is_some() && matches!(self.mostra, Mostra::Tipo(_) | Mostra::Novas)
+    }
+
     fn aceita(&self, s: &Station) -> bool {
         let call = s.callsign.to_uppercase();
         let tipo = match &self.mostra {
-            Mostra::Tipo(f) => f.matches(s.kind()),
-            Mostra::Novas => NOVAS.with(|n| n.borrow().contains(&call)),
+            Mostra::Tipo(f) => f.matches(s.kind()) && self.do_pais(&s.callsign),
+            Mostra::Novas => NOVAS.with(|n| n.borrow().contains(&call)) && self.do_pais(&s.callsign),
             Mostra::Favoritos => self.favoritos.contains(&call),
             Mostra::Alarmes => self.alarmes.contains(&call),
             Mostra::Pais(c, f) => f.matches(s.kind()) && paises::codigo(&s.callsign) == Some(c.as_str()),
@@ -262,6 +276,9 @@ struct Janela {
     na_titulo: gtk::Label,
     na_lista: gtk::ListBox,
     procura: gtk::SearchEntry,
+    /// The row of the search and of the button of the country chosen.
+    barra: gtk::Box,
+    b_pais: gtk::Button,
     registo: gtk::TextView,
     conversa: gtk::Entry,
     b_enviar: gtk::Button,
@@ -1028,12 +1045,13 @@ fn contactados(h: &[Contacto]) -> HashMap<&'static str, (usize, i64)> {
     m
 }
 
-/// The counts of the navigation, after the list, the favorites, the alarms or the history changed.
+/// The counts of the navigation, after the list, the favorites, the alarms, the history or the country chosen changed
+/// (the rows of the directory count only the country chosen).
 fn conta_nav(j: &Janela, s: &Session, vista: &Vista, historico: &[Contacto]) {
     for (m, l) in j.contas.borrow().iter() {
         let n = match m {
-            Mostra::Tipo(f) => s.stations.iter().filter(|x| f.matches(x.kind())).count(),
-            Mostra::Novas => NOVAS.with(|n| n.borrow().len()),
+            Mostra::Tipo(f) => s.stations.iter().filter(|x| f.matches(x.kind()) && vista.do_pais(&x.callsign)).count(),
+            Mostra::Novas => NOVAS.with(|n| n.borrow().iter().filter(|c| vista.do_pais(c)).count()),
             Mostra::Favoritos => vista.favoritos.len(),
             Mostra::Alarmes => s.stations.iter().filter(|x| vista.alarmes.contains(&x.callsign.to_uppercase())).count(),
             Mostra::Historico => historico.len(),
@@ -1128,13 +1146,38 @@ fn mostra(j: &Janela, vista: &Rc<RefCell<Vista>>, m: Mostra) {
     vista.borrow_mut().mostra = m;
     j.filtro.changed(gtk::FilterChange::Different);
     j.filtro_h.changed(gtk::FilterChange::Different);
+    poe_pais(j, &vista.borrow());
 }
 
-/// The stations of a country (from the countries page or the map); the navigation loses its choice, so that the
-/// same row can be clicked again to go back.
+/// The button of the country chosen ("🇬🇧 England ✕"), over the list of the directory, the countries page and the
+/// map: its click shows every country again.
+fn poe_pais(j: &Janela, v: &Vista) {
+    let ve = match &v.pais {
+        Some(c) if v.filtra_pais() || matches!(v.mostra, Mostra::Paises | Mostra::Mapa) => {
+            j.b_pais.set_label(&format!("{} {}  ✕", paises::bandeira(c), continentes::nome(c)));
+            true
+        }
+        _ => false,
+    };
+    j.b_pais.set_visible(ve);
+    j.barra.set_visible(ve || j.procura.is_visible());
+}
+
+/// Chooses the row of the navigation that shows `m` (first without a choice, so that the row's handler runs even
+/// when it was already chosen).
+fn seleciona(j: &Janela, m: &Mostra) {
+    let i = j.mostras.borrow().iter().position(|x| x.as_ref() == Some(m));
+    if let Some(r) = i.and_then(|i| j.nav.row_at_index(i as i32)) {
+        j.nav.unselect_all();
+        j.nav.select_row(Some(&r));
+    }
+}
+
+/// A country chosen on the countries page or the map: all its stations, and the rows of the directory keep it until
+/// it is taken away.
 fn abre_pais(j: &Janela, vista: &Rc<RefCell<Vista>>, codigo: &str) {
-    j.nav.unselect_all();
-    mostra(j, vista, Mostra::Pais(codigo.to_string(), Filter::All));
+    vista.borrow_mut().pais = Some(codigo.to_string());
+    seleciona(j, &Mostra::Tipo(Filter::All));
 }
 
 /// The countries page and the map, from the list and the history (when one of them is on screen).
@@ -1153,7 +1196,15 @@ fn enche_mundo(j: &Janela, vista: &Rc<RefCell<Vista>>, s: &Session, historico: &
                 &[("c", &milhares(n.len())), ("w", &milhares(n.keys().filter(|c| feitos.contains_key(*c)).count()))],
             );
             let (j2, v2) = (j.clone(), vista.clone());
-            continentes::enche(&j.paises_pag, &resumo, "pa_unit", linhas, Rc::new(move |c| abre_pais(&j2, &v2, c)));
+            let escolhido = vista.borrow().pais.clone();
+            continentes::enche(
+                &j.paises_pag,
+                &resumo,
+                "pa_unit",
+                linhas,
+                escolhido.as_deref(),
+                Rc::new(move |c| abre_pais(&j2, &v2, c)),
+            );
         }
         Mostra::Contactados => {
             let linhas: Vec<continentes::Linha> = feitos
@@ -1173,6 +1224,7 @@ fn enche_mundo(j: &Janela, vista: &Rc<RefCell<Vista>>, s: &Session, historico: &
                 &resumo,
                 "pa_unit_worked",
                 linhas,
+                None,
                 Rc::new(move |c| {
                     j2.nav.unselect_all();
                     mostra(&j2, &v2, Mostra::HistPais(c.to_string()));
@@ -1502,6 +1554,7 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
     }));
     let vista = Rc::new(RefCell::new(Vista {
         mostra: Mostra::Tipo(Filter::All),
+        pais: None,
         procura: String::new(),
         favoritos: HashSet::new(),
         alarmes: HashSet::new(),
@@ -1600,7 +1653,16 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
     meio.set_margin_end(12);
     let procura = gtk::SearchEntry::new();
     procura.set_placeholder_text(Some(t("search")));
-    meio.append(&procura);
+    procura.set_hexpand(true);
+    // The search and, when a country is chosen, its button: a click shows every country again
+    let barra = caixa(gtk::Orientation::Horizontal, 8);
+    let b_pais = gtk::Button::new();
+    b_pais.add_css_class("pais-escolhido");
+    b_pais.set_tooltip_text(Some(t("pa_clear")));
+    b_pais.set_visible(false);
+    barra.append(&procura);
+    barra.append(&b_pais);
+    meio.append(&barra);
 
     let lista = gio::ListStore::new::<glib::BoxedAnyObject>();
     let filtro = {
@@ -1883,6 +1945,8 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         na_titulo,
         na_lista: na_lista.clone(),
         procura: procura.clone(),
+        barra,
+        b_pais: b_pais.clone(),
         registo,
         conversa: conversa.clone(),
         b_enviar: b_enviar.clone(),
@@ -2046,14 +2110,13 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         });
     }
 
-    // A click on a callsign of "At the station" finds it in the list
+    // A click on a callsign of "At the station" finds it in the list (of every country: it may be of another one)
     {
-        let j = j.clone();
+        let (j, vista) = (j.clone(), vista.clone());
         na_lista.connect_row_activated(move |_, r| {
+            vista.borrow_mut().pais = None;
             j.procura.set_text(&r.widget_name());
-            if let Some(todas) = j.nav.row_at_index(1) {
-                j.nav.select_row(Some(&todas));
-            }
+            seleciona(&j, &Mostra::Tipo(Filter::All));
         });
     }
 
@@ -2063,11 +2126,19 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         nav.connect_row_selected(move |_, linha| {
             let Some(linha) = linha else { return };
             let m = j.mostras.borrow().get(linha.index() as usize).cloned().flatten();
+            // The rows of the station's own country choose it, like a click on the countries page: then the row of
+            // the directory of the same type
+            if let Some(Mostra::Pais(c, f)) = m {
+                vista.borrow_mut().pais = Some(c);
+                seleciona(&j, &Mostra::Tipo(f));
+                return;
+            }
             if let Some(m) = m {
                 mostra(&j, &vista, m);
                 if let Ok(e) = estado.try_borrow()
                     && let Some(s) = e.sessao.as_ref()
                 {
+                    conta_nav(&j, s, &vista.borrow(), &e.historico);
                     enche_mundo(&j, &vista, s, &e.historico);
                 }
                 if vista.borrow().mostra == Mostra::Agenda {
@@ -2078,6 +2149,21 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
     }
     if let Some(r) = &primeira_linha {
         nav.select_row(Some(r));
+    }
+    // The button of the country chosen: every country again, on the same page
+    {
+        let (vista, j, estado) = (vista.clone(), j.clone(), estado.clone());
+        b_pais.connect_clicked(move |_| {
+            vista.borrow_mut().pais = None;
+            j.filtro.changed(gtk::FilterChange::Different);
+            poe_pais(&j, &vista.borrow());
+            if let Ok(e) = estado.try_borrow()
+                && let Some(s) = e.sessao.as_ref()
+            {
+                conta_nav(&j, s, &vista.borrow(), &e.historico);
+                enche_mundo(&j, &vista, s, &e.historico);
+            }
+        });
     }
     {
         let (vista, filtro, filtro_h) = (vista.clone(), filtro.clone(), filtro_h.clone());
@@ -2488,6 +2574,15 @@ fn constroi(app: &gtk::Application, demo: Option<String>, recomecar: Rc<Cell<boo
         Some("mapa") => Some(Mostra::Mapa),
         Some("agenda") => Some(Mostra::Agenda),
         Some("novas") => Some(Mostra::Novas),
+        // Spain chosen: its repeaters, or the countries page with Spain marked
+        Some("pais") => {
+            vista.borrow_mut().pais = Some("ES".to_string());
+            Some(Mostra::Tipo(Filter::Repeaters))
+        }
+        Some("pais-paises") => {
+            vista.borrow_mut().pais = Some("ES".to_string());
+            Some(Mostra::Paises)
+        }
         _ => None,
     };
     if let Some(m) = pagina_demo {
@@ -3004,7 +3099,10 @@ fn actualiza(j: &Janela, estado: &Rc<RefCell<Estado>>, vista: &Rc<RefCell<Vista>
     poe(&mut e.feito, "ptxt", &j.ptt_txt, if ptt_cfg.modo == ModoPtt::Vox { "VOX" } else { "PTT" }, false);
 
     // Count under the list
-    let mostra_agora = vista.borrow().mostra.clone();
+    let (mostra_agora, pais_agora) = {
+        let v = vista.borrow();
+        (v.mostra.clone(), v.pais.clone().filter(|_| v.filtra_pais()))
+    };
     let cont = match &mostra_agora {
         Mostra::Historico => tf("h_count", &[("n", &milhares(j.filtrada_h.n_items() as usize))]),
         Mostra::HistPais(c) => format!(
@@ -3013,17 +3111,16 @@ fn actualiza(j: &Janela, estado: &Rc<RefCell<Estado>>, vista: &Rc<RefCell<Vista>
             continentes::nome(c),
             tf("h_count", &[("n", &milhares(j.filtrada_h.n_items() as usize))])
         ),
-        Mostra::Pais(c, _) => format!(
-            "{} {} · {}",
-            paises::bandeira(c),
-            continentes::nome(c),
-            tf("count_hint", &[("n", &milhares(j.filtrada.n_items() as usize)), ("total", &milhares(s.stations.len()))])
-        ),
         Mostra::Novas => tf("new_count", &[("n", &milhares(j.filtrada.n_items() as usize))]),
         Mostra::Paises | Mostra::Contactados => t("pa_hint").to_string(),
         Mostra::Mapa => t("map_hint").to_string(),
         Mostra::Agenda => t("ag_hint").to_string(),
         _ => tf("count_hint", &[("n", &milhares(j.filtrada.n_items() as usize)), ("total", &milhares(s.stations.len()))]),
+    };
+    // the rows of the directory with a country chosen: its flag and name first
+    let cont = match &pais_agora {
+        Some(c) => format!("{} {} · {}", paises::bandeira(c), continentes::nome(c), cont),
+        None => cont,
     };
     poe(&mut e.feito, "cont", &j.contagem, &cont, false);
 
@@ -3069,6 +3166,48 @@ mod tests {
         assert_eq!(lido.grupos.len(), 1);
         assert_eq!(lido.grupos[0].0, "AllStar");
         assert_eq!(lido.grupos[0].1.len(), 13, "{:?}", lido.grupos[0].1);
+    }
+
+    /// The country chosen (CT7BFV, 11/12/2026): the rows of the directory show only its stations, conferences
+    /// (no country) included out; the personal lists ignore it; with no country, everything as before.
+    #[test]
+    fn country_chosen_filters_the_directory_rows() {
+        let st = |c: &str| Station { callsign: c.into(), description: String::new(), busy: false, id: 1, ip: std::net::Ipv4Addr::UNSPECIFIED };
+        let mut v = Vista {
+            mostra: Mostra::Tipo(Filter::Repeaters),
+            pais: None,
+            procura: String::new(),
+            favoritos: HashSet::new(),
+            alarmes: HashSet::new(),
+        };
+        assert!(v.aceita(&st("EA7DEMO-R")));
+        assert!(v.aceita(&st("CT2DEMO-R")));
+        assert!(!v.aceita(&st("EA4DEMO")));
+        assert!(!v.filtra_pais());
+        v.pais = Some("ES".into());
+        assert!(v.filtra_pais());
+        assert!(v.aceita(&st("EA7DEMO-R")));
+        assert!(!v.aceita(&st("CT2DEMO-R")));
+        assert!(!v.aceita(&st("EA4DEMO")));
+        v.mostra = Mostra::Tipo(Filter::All);
+        assert!(v.aceita(&st("EA4DEMO")));
+        assert!(!v.aceita(&st("F4DEMO")));
+        assert!(!v.aceita(&st("*IBERIA-DEMO*")));
+        // the search works inside the country
+        v.procura = "ea7".into();
+        assert!(v.aceita(&st("EA7DEMO-R")));
+        assert!(!v.aceita(&st("EA4DEMO")));
+        v.procura.clear();
+        // the personal lists ignore the country
+        v.mostra = Mostra::Favoritos;
+        v.favoritos.insert("CT2DEMO-R".into());
+        assert!(!v.filtra_pais());
+        assert!(v.aceita(&st("CT2DEMO-R")));
+        // no country: every country again
+        v.mostra = Mostra::Tipo(Filter::All);
+        v.pais = None;
+        assert!(v.aceita(&st("F4DEMO")));
+        assert!(v.aceita(&st("*IBERIA-DEMO*")));
     }
 
     /// The orders of the columns (a click on a title): text with upper and lower case alike, the countries by name

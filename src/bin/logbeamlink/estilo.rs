@@ -61,6 +61,7 @@ pub const CSS: &str = r#"
 .pa-chip { padding: 4px 8px; }
 .pa-chip .pa-feito { color: #3c8a00; font-weight: bold; }
 .pa-chip .n-conta { font-size: 8pt; opacity: 0.65; }
+.pa-chip.pa-escolhido, .pais-escolhido { box-shadow: inset 0 0 0 2px @theme_selected_bg_color; }
 "#;
 
 /// Windows only (CT7BFV, 06/12/2026): the navigation column with bigger letters, because Segoe UI looks smaller than
