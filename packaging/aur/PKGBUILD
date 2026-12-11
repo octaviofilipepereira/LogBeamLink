@@ -22,7 +22,7 @@ install=logbeamlink.install
 optdepends=('noto-fonts-emoji: country flags'
             'libnotify: desktop notifications')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/octaviofilipepereira/LogBeamLink/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('2b8cbfc13f1aca3c652559b41bce27149065d409be37d6fa216d28ae44ac0b84')
 
 prepare() {
   cd "LogBeamLink-$pkgver"
