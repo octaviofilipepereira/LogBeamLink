@@ -13,7 +13,7 @@
 # Built and checked by .github/workflows/linux.yml (rpmlint with logbeamlink.rpmlintrc).
 
 Name:           logbeamlink
-Version:        1.3.0
+Version:        1.3.1
 Release:        1%{?dist}
 Summary:        Client for the EchoLink® network
 License:        GPL-3.0-or-later
@@ -90,6 +90,9 @@ fi
 %ghost %{_sharedstatedir}/logbeamlink/teste-rede
 
 %changelog
+* Fri Dec 11 2026 Octávio Filipe Pereira Gonçalves CT7BFV <ct7bfv@gmail.com> - 1.3.1-1
+- LogBeamLink 1.3.1: the country chosen stays on the rows of the directory until it is taken away.
+
 * Mon Dec 07 2026 Octávio Filipe Pereira Gonçalves CT7BFV <ct7bfv@gmail.com> - 1.3.0-1
 - LogBeamLink 1.3.0: Call CQ, the network test and the System tab in the settings.
 - The network test also runs when installing; its result is kept in /var/lib/logbeamlink.
